@@ -1,14 +1,14 @@
 // Réseau d'abord, copie locale en secours : une mise à jour arrive dès l'ouverture suivante.
 // Seuls les fichiers de l'appli sont gardés, jamais la musique.
-const CACHE = 'tournedisque-1';
-const FILES = ['./', 'manifest.webmanifest', 'icons/icon-192.png', 'icons/icon-512.png'];
+const CACHE = 'zikoreilles-1';
+const FILES = ['./', 'logos.js', 'manifest.webmanifest', 'icons/icon-192.png', 'icons/icon-512.png'];
 self.addEventListener('install', e => {
   self.skipWaiting();
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES)));
 });
 self.addEventListener('activate', e => e.waitUntil(
   caches.keys()
-    .then(ks => Promise.all(ks.filter(k => k.startsWith('tournedisque-') && k !== CACHE).map(k => caches.delete(k))))
+    .then(ks => Promise.all(ks.filter(k => /^(tournedisque|zikoreilles)-/.test(k) && k !== CACHE).map(k => caches.delete(k))))
     .then(() => self.clients.claim())));
 self.addEventListener('fetch', e => {
   if (e.request.method !== 'GET' || new URL(e.request.url).origin !== location.origin) return;
