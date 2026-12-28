@@ -3,8 +3,10 @@
 Le blind test de la famille : de 1 à 10 joueurs, buzzers, 11 thèmes, 3 niveaux de difficulté.
 Les extraits viennent de Deezer, ou d'iTunes en secours. Il faut une connexion internet.
 
-- `index.html` : toute l'appli, y compris la liste des chansons (`RAW`)
+- `index.html` : toute l'appli, sauf les questions
 - `tv/` : images affichées sur la télé (Chromecast)
+- `ecran-tele.html` : écran télé complet, actif dès que `RECEIVER` contient un identifiant Google Cast
+- `songs.js` : les chansons, par thème
 - `logos.js`, `tv/logos/` : le thème des logos (dessins Simple Icons, CC0)
 - `manifest.webmanifest`, `sw.js`, `icons/` : installation sur l'écran d'accueil
 

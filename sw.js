@@ -1,7 +1,7 @@
 // Réseau d'abord, copie locale en secours : une mise à jour arrive dès l'ouverture suivante.
 // Seuls les fichiers de l'appli sont gardés, jamais la musique.
-const CACHE = 'zikoreilles-1';
-const FILES = ['./', 'logos.js', 'manifest.webmanifest', 'icons/icon-192.png', 'icons/icon-512.png'];
+const CACHE = 'zikoreilles-2';
+const FILES = ['./', 'songs.js', 'logos.js', 'manifest.webmanifest', 'icons/icon-192.png', 'icons/icon-512.png'];
 self.addEventListener('install', e => {
   self.skipWaiting();
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES)));

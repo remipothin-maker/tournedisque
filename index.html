@@ -47,7 +47,7 @@ textarea{min-height:120px}
 .ans{font-size:clamp(30px,6vw,60px)}.sub{font-size:clamp(19px,3vw,30px)}
 .score{background:var(--pap);border-radius:16px;padding:10px 12px;text-align:left;display:grid;gap:8px}
 .score b{display:flex;align-items:center;gap:10px;overflow-wrap:anywhere}.score b span:last-child{margin-left:auto;font-size:22px}
-.chips{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.chips button{background:#efe2bd;padding:8px}.chips [aria-pressed=true]{background:var(--c);color:#fff}
+.chips{display:grid;grid-template-columns:repeat(auto-fit,minmax(80px,1fr));gap:8px}.chips button{background:#efe2bd;padding:8px}.chips [aria-pressed=true]{background:var(--c);color:#fff}
 .pod{display:grid;gap:10px}.pod div{background:var(--c);color:#fff;border-radius:14px;padding:16px 20px;font-size:24px;display:flex;justify-content:space-between;gap:12px;min-width:45%;overflow-wrap:anywhere}
 details{background:var(--pap);border-radius:16px;padding:14px 18px}summary{font-weight:800;min-height:28px;cursor:pointer}details>*+*{margin-top:10px}details input,details textarea{background:#fff}
 .err{background:var(--ink);color:#fff;border-radius:14px;padding:14px}
@@ -56,8 +56,11 @@ details{background:var(--pap);border-radius:16px;padding:14px 18px}summary{font-
 .tele{display:flex;align-items:center;justify-content:center;gap:10px;width:100%}.top .row{flex-wrap:nowrap;align-items:center}.top .tele{width:auto;padding:6px 12px;min-height:44px}.tele.live{background:var(--ink);color:#ffc928}
 .hints{display:grid;gap:6px;background:var(--ink);color:#ffc928;border-radius:16px;padding:12px 14px}.hints p{font-size:19px;font-weight:800;overflow-wrap:anywhere}.clue{background:#ffc928}
 .logocard{width:min(80vw,34vh,480px);aspect-ratio:1;margin:auto;border:4px solid #23131c;border-radius:26px;box-shadow:0 9px 0 #23131c;padding:18px;display:grid;overflow:hidden}.logocard svg{width:100%;height:100%;max-height:100%}
-@media(max-width:819px){.game.islogo .stage{display:block}.t-buzz.islogo .solo,.t-buzz.islogo .bar{display:none}.logocard{width:min(56vw,26vh);padding:12px}}
+@media(max-width:819px){.game.islogo .stage{display:block}.t-buzz.islogo .up .solo,.t-buzz.islogo .bar{display:none}.logocard{width:min(56vw,26vh);padding:12px}}
 @media(min-width:820px){.logocard{width:min(36vw,54vh)}}
+.rules{list-style:none;margin:0;padding:14px;display:grid;gap:12px;text-align:left;background:var(--pap);border:3px solid #23131c;border-radius:18px}details .rules{border:0;padding:0}.rules li{display:flex;gap:14px;align-items:center}.rules i{flex:none;width:52px;height:52px;display:grid;place-items:center;font-style:normal}.rules .n{background:#ffc928;border:3px solid #23131c;border-radius:50%;font:400 30px/1 "Lilita One",Impact,sans-serif}.rules .x{background:var(--red);color:#fff}
+.up{display:flex;justify-content:center;align-items:center;gap:20px}.up .solo .mon{margin:0;width:min(34vw,20vh,190px)}
+#count{width:min(34vw,20vh,190px);aspect-ratio:1;border-radius:50%;border:4px solid #23131c;background:conic-gradient(var(--c) var(--p),#fff8e4 0);display:grid;place-items:center}#count b{width:68%;aspect-ratio:1;border-radius:50%;background:#fff8e4;border:4px solid #23131c;display:grid;place-items:center;font:400 clamp(44px,10vh,92px)/1 "Lilita One",Impact,sans-serif}
 /* Ambiance */
 body{transition:background-color .6s}
 body::before{content:"";position:fixed;z-index:-1;left:50%;top:38%;width:240vmax;height:240vmax;margin:-120vmax;background:repeating-conic-gradient(#fff3 0 10deg,#fff0 10deg 20deg);animation:s 90s linear infinite}
@@ -106,319 +109,14 @@ button:active:not(:disabled){transform:translateY(5px);box-shadow:0 0 0 #23131c}
 @media(min-width:820px){.deck{width:min(36vw,50vh)}.game .two{min-height:66vh}}
 @media(prefers-reduced-motion:reduce){*,*::before{animation:none!important;transition:none!important}}
 </style></head><body><main id="app"></main><div id="boom" role="status"></div><canvas id="fx" aria-hidden="true"></canvas>
+<script src="songs.js"></script>
 <script src="logos.js"></script>
 <script>
 {
-// Titre | Artiste (ou film) | année | niveau 1-3 | note
-const RAW={
-"2010 à 2025":`Papaoutai|Stromae|2013|1
-Happy|Pharrell Williams|2013|1
-Uptown Funk|Mark Ronson|2014|1
-Despacito|Luis Fonsi|2017|1
-Djadja|Aya Nakamura|2018|1
-Dernière danse|Indila|2013|2
-Balance ton quoi|Angèle|2019|2
-Blinding Lights|The Weeknd|2019|2
-La grenade|Clara Luciani|2018|2
-Flowers|Miley Cyrus|2023|2
-Somebody That I Used to Know|Gotye|2011|3
-Christine|Christine and the Queens|2014|3
-La symphonie des éclairs|Zaho de Sagazan|2023|3
-Pumped Up Kicks|Foster The People|2010|3
-Kid|Eddy de Pretto|2017|3
-Rolling in the Deep|Adele|2010|1
-Shape of You|Ed Sheeran|2017|1
-Bella|Gims|2013|1
-Shake It Off|Taylor Swift|2014|1
-Ramenez la coupe à la maison|Vegedream|2018|1
-Get Lucky|Daft Punk|2013|2
-Dance Monkey|Tones and I|2019|2
-Tous les mêmes|Stromae|2013|2
-Levitating|Dua Lipa|2020|2
-Bad Guy|Billie Eilish|2019|2
-Sur ma route|Black M|2014|2
-Royals|Lorde|2013|3
-Take Me to Church|Hozier|2013|3
-Video Games|Lana Del Rey|2011|3
-Ta reine|Angèle|2018|3
-Makeba|Jain|2015|3`,
-"Nouveautés 2026":`Dai Dai|Shakira|2026|1
-Vive la monnaie|Gims|2026|1
-Été avec toi|Adèle Castillon|2026|1
-À l'aise|Triangle des Bermudes|2026|1
-I Just Might|Bruno Mars|2026|1
-What You Want|Angèle|2026|1
-Dansons|Céline Dion|2026|1
-Soleil|Gims|2026|1
-Chaussures roses|TeddyBear|2026|1
-D'or et d'étain|Vianney|2026|1
-Mr. Know It All|Teddy Swims|2026|2
-Le petit pêcheur|Manon Lisa|2026|2
-Tricheur|Marine|2026|2
-Hate That I Made You Love Me|Ariana Grande|2026|2
-Patient Zero|Taylor Swift|2026|2
-Go Easy|Dua Lipa|2026|2
-Soon|Mosimann|2026|2
-Le plus beau|TeddyBear|2026|2
-Comme Caroline|Zaho|2026|2
-Bonjour, pardon, merci|Céline Dion|2026|2
-Jamais|Joseph Kamel|2026|3
-Peu importe|Zazie|2026|3
-Animal|Katseye|2026|3
-One Track Mind|Naïka|2026|3
-Four To The Floor|Ofenbach|2026|3
-Self Aware|Temper City|2026|3
-Jamaican|HUGEL|2026|3
-Save Me Tonight|Jennifer Lopez|2026|3
-Expectations|Olivia Rodrigo|2026|3
-Frérot|Jeremy Frerot|2026|3`,
-"Jeunes":`Golden|HUNTR/X|2025|1
-Ninao|Gims|2025|1
-Soleil bleu|Bleu Soleil|2025|1
-Ordinary|Alex Warren|2025|1
-Where Is My Husband!|RAYE|2025|1
-Charger|Triangle des Bermudes|2025|1
-Melodrama|Disiz|2025|1
-Parisienne|Gims|2025|1
-The Fate of Ophelia|Taylor Swift|2025|1
-Sapphire|Ed Sheeran|2025|1
-Air Force blanche|Gims|2025|1
-Abracadabra|Lady Gaga|2025|2
-Soda Pop|Saja Boys|2025|2
-Your Idol|Saja Boys|2025|2
-How It's Done|HUNTR/X|2025|2
-Gone Gone Gone|David Guetta|2025|2
-Gabriela|Katseye|2025|2
-Opalite|Taylor Swift|2025|2
-Jump|BLACKPINK|2025|2
-Azizam|Ed Sheeran|2025|2
-Mystical Magical|Benson Boone|2025|2
-Soirée mondaine|Oria|2025|2
-Choosin' Texas|Ella Langley|2025|3
-Miles Away|Ofenbach|2025|3
-Die On This Hill|Sienna Spiro|2025|3
-Allons voir|Feu! Chatterton|2025|3
-Paradise|DJ Snake|2025|3
-Nuevayol|Bad Bunny|2025|3
-Les filles, les meufs|Marguerite|2025|3
-Dis-moi oui|Santa|2025|3
-Together|David Guetta|2025|3
-Undressed|sombr|2025|3`,
-"Musique de La Réunion":`Mon île|Jacqueline Farreyrol||1
-Ça sent la banane|Jacqueline Farreyrol||1
-La montagne|Baster||1
-Grand-mère|Ousanousava||1
-Na dé milyon d'années|Ousanousava||1
-Bato fou|Ziskakan||1
-Batarsité|Danyel Waro||1
-Shattiment|P.L.L||1
-Mon étoile|Pix'L||1
-Kréolité|Barth||1
-Alon dansé|Baster||2
-Pic nic chemin volcan|Ousanousava||2
-Rest' là maloya|Alain Péters||2
-L'intérressant|DJ Sebb||2
-Roule ton maloya|Jacqueline Farreyrol||2
-Fou de ou|Kaf Malbar||2
-Si ou di oui|Dominique Barret||2
-Travay pou gagné|Séga'el||2
-Ti Marik|Grèn Sémé||2
-Elle attend|Pix'L||2
-Karandol|Ziskakan||3
-La route en corniche|Michel Admette||3
-Ker maron|Davy Sicard||3
-Namouniman|Granmoun Lélé||3
-L'Afrikindmada|Lindigo||3
-Banm kalou banm|Danyel Waro||3
-Mi larg'ra pa lo kor|Christine Salem||3
-Gawé|Baster||3
-Ansanm|Maya Kamaty||3
-À cause Fifine|Max Lauret||3`,
-"Années 2000":`Crazy in Love|Beyoncé|2003|1
-Hips Don't Lie|Shakira|2006|1
-I Gotta Feeling|Black Eyed Peas|2009|1
-Dragostea Din Tei|O-Zone|2003|1
-Poker Face|Lady Gaga|2008|1
-One More Time|Daft Punk|2000|2
-La boulette|Diam's|2006|2
-Dernière danse|Kyo|2003|2
-Crazy|Gnarls Barkley|2006|2
-The Ketchup Song|Las Ketchup|2002|2
-Lady|Modjo|2000|3
-Butterfly|Superbus|2006|3
-À cause des garçons|Yelle|2007|3
-Porcelain|Moby|2000|3
-That's Not My Name|The Ting Tings|2008|3
-Umbrella|Rihanna|2007|1
-Toxic|Britney Spears|2004|1
-Can't Get You Out of My Head|Kylie Minogue|2001|1
-Viva la Vida|Coldplay|2008|1
-Seven Nation Army|The White Stripes|2003|1
-Moi... Lolita|Alizée|2000|2
-Hey Ya!|Outkast|2003|2
-J'ai demandé à la lune|Indochine|2002|2
-Clint Eastwood|Gorillaz|2001|2
-Femme Like U|K.Maro|2004|2
-Take Me Out|Franz Ferdinand|2004|3
-Bring Me to Life|Evanescence|2003|3
-Somebody Told Me|The Killers|2004|3
-Caravane|Raphael|2005|3
-Respire|Mickey 3D|2003|3`,
-"Années 90":`Wannabe|Spice Girls|1996|1
-Barbie Girl|Aqua|1997|1
-I Want It That Way|Backstreet Boys|1999|1
-Baby One More Time|Britney Spears|1998|1
-Blue|Eiffel 65|1998|1
-What Is Love|Haddaway|1993|2
-Zombie|The Cranberries|1994|2
-All That She Wants|Ace of Base|1992|2
-The Rhythm of the Night|Corona|1993|2
-La tribu de Dana|Manau|1998|2
-Dieu m'a donné la foi|Ophélie Winter|1995|3
-Bitter Sweet Symphony|The Verve|1997|3
-Gypsy Woman|Crystal Waters|1991|3
-Around the World|Daft Punk|1997|3
-Nouveau western|MC Solaar|1994|3
-Smells Like Teen Spirit|Nirvana|1991|1
-Rhythm Is a Dancer|Snap!|1992|1
-Believe|Cher|1998|1
-Pour que tu m'aimes encore|Céline Dion|1995|1
-Savoir aimer|Florent Pagny|1997|1
-Mambo No. 5|Lou Bega|1999|1
-Losing My Religion|R.E.M.|1991|2
-Wonderwall|Oasis|1995|2
-Music Sounds Better with You|Stardust|1998|2
-Foule sentimentale|Alain Souchon|1993|2
-Je danse le mia|IAM|1993|2
-Creep|Radiohead|1992|3
-Teardrop|Massive Attack|1998|3
-Sexy Boy|Air|1998|3
-Torn|Natalie Imbruglia|1997|3
-Virtual Insanity|Jamiroquai|1996|3`,
-"Années 80":`Take On Me|a-ha|1985|1
-Billie Jean|Michael Jackson|1983|1
-The Final Countdown|Europe|1986|1
-Girls Just Want to Have Fun|Cyndi Lauper|1983|1
-Les démons de minuit|Images|1986|1
-Sweet Dreams|Eurythmics|1983|2
-Voyage voyage|Desireless|1986|2
-Never Gonna Give You Up|Rick Astley|1987|2
-Besoin de rien, envie de toi|Peter et Sloane|1984|2
-Africa|Toto|1982|2
-Such a Shame|Talk Talk|1984|3
-Tainted Love|Soft Cell|1981|3
-Cherchez le garçon|Taxi Girl|1980|3
-Amoureux solitaires|Lio|1980|3
-Cambodia|Kim Wilde|1981|3
-Livin' on a Prayer|Bon Jovi|1986|1
-Thriller|Michael Jackson|1982|1
-Like a Virgin|Madonna|1984|1
-L'Aziza|Daniel Balavoine|1985|1
-Wake Me Up Before You Go-Go|Wham!|1984|1
-Sweet Child O' Mine|Guns N' Roses|1987|2
-Nuit de folie|Début de soirée|1988|2
-Joe le taxi|Vanessa Paradis|1987|2
-Everybody Wants to Rule the World|Tears for Fears|1985|2
-Forever Young|Alphaville|1984|2
-Should I Stay or Should I Go|The Clash|1982|3
-Blue Monday|New Order|1983|3
-Just Can't Get Enough|Depeche Mode|1981|3
-C'est comme ça|Les Rita Mitsouko|1986|3
-Smalltown Boy|Bronski Beat|1984|3`,
-"Chanson française":`Non, je ne regrette rien|Édith Piaf|1960|1
-Les Champs-Élysées|Joe Dassin|1969|1
-Alexandrie Alexandra|Claude François|1977|1
-Allumer le feu|Johnny Hallyday|1998|1
-Je marche seul|Jean-Jacques Goldman|1985|1
-Une belle histoire|Michel Fugain|1972|2
-Ella, elle l'a|France Gall|1987|2
-Un autre monde|Téléphone|1984|2
-La bohème|Charles Aznavour|1965|2
-L'aventurier|Indochine|1982|2
-Gaby oh Gaby|Alain Bashung|1980|3
-Et moi, et moi, et moi|Jacques Dutronc|1966|3
-Tous les garçons et les filles|Françoise Hardy|1962|3
-Marcia Baïla|Les Rita Mitsouko|1984|3
-L'amour à la plage|Niagara|1986|3
-Que je t'aime|Johnny Hallyday|1969|1
-Ne me quitte pas|Jacques Brel|1959|1
-L'été indien|Joe Dassin|1975|1
-Cette année-là|Claude François|1976|1
-Les lacs du Connemara|Michel Sardou|1981|1
-Mistral gagnant|Renaud|1985|2
-Comme d'habitude|Claude François|1967|2
-Paroles, paroles|Dalida|1973|2
-Emmenez-moi|Charles Aznavour|1967|2
-Résiste|France Gall|1981|2
-La maladie d'amour|Michel Sardou|1973|3
-Il est cinq heures, Paris s'éveille|Jacques Dutronc|1968|3
-L'eau vive|Guy Béart|1958|3
-Le Sud|Nino Ferrer|1975|3
-Göttingen|Barbara|1964|3`,
-"Dessins animés":`Libérée, délivrée|La Reine des neiges|2013|1|film
-Hakuna Matata|Le Roi Lion|1994|1|film
-Il en faut peu pour être heureux|Le Livre de la jungle|1967|1|film
-Ce rêve bleu|Aladdin|1992|1|film
-Sous l'océan|La Petite Sirène|1989|1|film
-Le bleu lumière|Vaiana|2016|2|film
-Comme un homme|Mulan|1998|2|film
-Je suis ton ami|Toy Story|1995|2|film
-Ne parlons pas de Bruno|Encanto|2021|2|film
-Histoire éternelle|La Belle et la Bête|1991|2|film
-Au bout du rêve|La Princesse et la Grenouille|2009|3|film
-L'air du vent|Pocahontas|1995|3|film
-De zéro en héros|Hercule|1997|3|film
-Je veux y croire|Raiponce|2010|3|film
-Tout le monde veut devenir un cat|Les Aristochats|1970|3|film
-Prince Ali|Aladdin|1992|1|film
-C'est la fête|La Belle et la Bête|1991|1|film
-L'histoire de la vie|Le Roi Lion|1994|1|film
-Je voudrais déjà être roi|Le Roi Lion|1994|1|film
-Être un homme comme vous|Le Livre de la jungle|1967|1|film
-Partir là-bas|La Petite Sirène|1989|2|film
-Je voudrais un bonhomme de neige|La Reine des neiges|2013|2|film
-Siffler en travaillant|Blanche-Neige|1937|2|film
-Un jour mon prince viendra|Blanche-Neige|1937|2|film
-L'amour brille sous les étoiles|Le Roi Lion|1994|2|film
-Dans un autre monde|La Reine des neiges 2|2019|3|film
-Réflexion|Mulan|1998|3|film
-Jamais je n'avouerai|Hercule|1997|3|film
-Un poco loco|Coco|2017|3|film
-Ne m'oublie pas|Coco|2017|3|film`,
-"Films et séries":`My Heart Will Go On|Céline Dion|1997|1|Titanic
-Eye of the Tiger|Survivor|1982|1|Rocky III
-Ghostbusters|Ray Parker Jr|1984|1|SOS Fantômes
-Stayin' Alive|Bee Gees|1977|1|La Fièvre du samedi soir
-I'll Be There for You|The Rembrandts|1995|1|Friends
-The Power of Love|Huey Lewis|1985|2|Retour vers le futur
-What a Feeling|Irene Cara|1983|2|Flashdance
-I Will Always Love You|Whitney Houston|1992|2|Bodyguard
-The Time of My Life|Bill Medley|1987|2|Dirty Dancing
-Lose Yourself|Eminem|2002|2|8 Mile
-Don't You|Simple Minds|1985|3|The Breakfast Club
-Take My Breath Away|Berlin|1986|3|Top Gun
-Misirlou|Dick Dale|1962|3|Pulp Fiction
-Girl, You'll Be a Woman Soon|Urge Overkill|1992|3|Pulp Fiction
-Footloose|Kenny Loggins|1984|3|Footloose
-Hedwig's Theme|John Williams|2001|1|Harry Potter
-Star Wars|John Williams|1977|1|Star Wars
-He's a Pirate|Klaus Badelt|2003|1|Pirates des Caraïbes
-You're the One That I Want|John Travolta|1978|1|Grease
-Oh, Pretty Woman|Roy Orbison|1964|1|Pretty Woman
-Skyfall|Adele|2012|1|Skyfall
-Axel F|Harold Faltermeyer|1984|2|Le Flic de Beverly Hills
-Shallow|Lady Gaga|2018|2|A Star Is Born
-Gangsta's Paradise|Coolio|1995|2|Esprits rebelles
-Bella ciao|Manu Pilas|2018|2|La Casa de Papel
-Vois sur ton chemin|Bruno Coulais|2004|2|Les Choristes
-Comptine d'un autre été|Yann Tiersen|2001|2|Le Fabuleux Destin d'Amélie Poulain
-Running Up That Hill|Kate Bush|1985|3|Stranger Things
-Time|Hans Zimmer|2010|3|Inception
-Unchained Melody|The Righteous Brothers|1965|3|Ghost
-Kiss Me|Sixpence None the Richer|1998|3|Elle est trop bien
-Main Title|Ramin Djawadi|2011|3|Game of Thrones`};
 const SONGS=Object.entries(RAW).flatMap(([theme,t])=>t.split('\n').map(l=>{const[title,artist,year,lv,note]=l.split('|');return{theme,title,artist,year,lv:+lv,film:note==='film',note:note==='film'?'':note||''}}));
-const MINE='Mes chansons',LOGO='Logos de marques',COL=['#d9203c','#0b6e99','#7a3a9a','#b34700','#1d7a45','#b3267e','#3d4fb8','#6b4a2f','#00706b','#4a4550'];
+const MINE='Mes chansons',LOGO='Logos de marques',COL=['#d9203c','#0b6e99','#7a3a9a','#b34700','#1d7a45','#b3267e','#3d4fb8','#6b4a2f','#00706b','#4a4550','#8a5a00','#a83258','#1f5fbf','#a03c14'],
+  // ordre d'attribution des personnages : filles et garçons mélangés
+  CAST=[0,10,1,6,2,12,3,11,13,4,7,5,8,9];
 (window.LOGOS||[]).forEach(([title,sector,country,lv,color,zone,path],id)=>SONGS.push({theme:LOGO,title,artist:sector,year:'',lv,note:'',logo:{id,country,color,zone,path}}));
 const THEMES=[...Object.keys(RAW),...(window.LOGOS?[LOGO]:[])];
 const LV={facile:{n:'Facile',d:'1 min, 4 propositions, indices',s:60,h:[15,30,45],l:[1]},moyen:{n:'Moyen',d:'1 min, indices, aide possible',s:60,h:[25,45],l:[1,2]},difficile:{n:'Difficile',d:'45 s, indices sur demande',s:45,h:[],l:[2,3]}};
@@ -426,7 +124,7 @@ const store={get(k,d){try{return JSON.parse(localStorage.getItem('td-'+k))??d}ca
 const app=document.getElementById('app'),loc=new Audio();loc.preload='auto';
 const cfg=Object.assign({players:['Joueur 1','Joueur 2'],themes:Object.keys(RAW).slice(0,3),level:'facile',rounds:10,mine:''},store.get('cfg',{}));
 if(!Array.isArray(cfg.av))cfg.av=[];
-const fillAv=()=>{cfg.av.length=Math.min(cfg.av.length,cfg.players.length);while(cfg.av.length<cfg.players.length)cfg.av.push(COL.findIndex((c,i)=>!cfg.av.includes(i)))};fillAv();
+const fillAv=()=>{cfg.av.length=Math.min(cfg.av.length,cfg.players.length);while(cfg.av.length<cfg.players.length)cfg.av.push(CAST.find(i=>!cfg.av.includes(i)))};fillAv();
 cfg.themes=cfg.themes.filter(t=>THEMES.includes(t)||t===MINE);
 let G=null;
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
@@ -481,6 +179,19 @@ const any=a=>a[Math.random()*a.length|0];
 // ---- Lecture : sur le téléphone, ou sur une télé Chromecast (Chrome pour Android et ordinateur)
 // « audio » s'utilise comme un élément audio ; tv.* n'existe que pendant une connexion.
 const tv={ok:false,on:false,name:'',loaded:false,want:false,t:0,job:0,view:'',msg:''};
+// Identifiant donné par Google pour notre écran télé (ecran-tele.html). Vide : lecteur standard de Google.
+const RECEIVER='';
+// Envoie l'état du jeu à notre écran télé ; la réponse n'y figure qu'à la révélation
+function tvState(){if(!RECEIVER||!tv.on)return;let d={st:'home',h1:'Zikoreilles',crew:cfg.av.slice(0,6).map((a,i)=>({m:mon(a,'sing'),n:cfg.players[i]}))};
+  if(G){const s=G.song,st=G.quit?'pause':G.st,big=G.st==='end'||G.st==='race',r=[...G.players].sort((a,b)=>b.s-a.s),film=s&&isFilm(s);
+    d={st,round:G.round,total:G.total,bg:s&&G.st!=='end'?BGS[s.theme]:'',buzz:G.buzz,peek:G.peek,hand:HAND/1000,left:left5()/1000,el:elapsed(),limit:limit(),
+      players:G.players.map((p,i)=>({n:p.n,s:p.s,c:p.c,m:mon(p.av),out:st!=='show'&&!big&&G.out.includes(i)}))};
+    if(big){d.h1=G.st==='race'?G.head:r[0].s===0?'Personne n’a marqué !':r[1]?.s===r[0].s?'Égalité !':r[0].n+' gagne !';d.sub=G.st==='race'?G.joke:'';d.crew=r.slice(0,3).map(p=>({m:mon(p.av,'win'),n:p.n+' : '+p.s}))}
+    else if(st==='show')Object.assign(d,{title:s.title,sub:s.artist+(film?', film : '+s.note:''),say:G.win!=null?G.say+', '+G.players[G.win].n+' !':'',art:s.logo?logoCard(s.logo,'r'):G.hit.cover?`<img src="${esc(G.hit.cover)}" alt="">`:disc(1)});
+    else if(s&&st!=='load'){d.hints=given();if(G.help&&st!=='ready')d.opts=G.opts.map((o,i)=>({t:o.logo?o.title:o.title+', '+o.artist,no:G.bad.includes(i)}));
+      d.art=s.logo&&st!=='ready'?logoCard(s.logo,G.frame):disc(st==='play');d.h1=st==='ready'?(elapsed()>0?'En pause':'Prêts ?'):st==='pause'?'En pause':st==='over'?'Temps écoulé':st==='who'?'Qui répond ?':G.say||(s.logo?'Quelle marque ?':'Levez la main !');d.sub=st==='ready'?s.theme:''}
+    else d.h1='On cherche le disque…'}
+  cast.framework.CastContext.getInstance().getCurrentSession()?.sendMessage('urn:x-cast:zikoreilles',d).catch(()=>{})}
 const tvMedia=()=>tv.on&&tv.loaded?cast.framework.CastContext.getInstance().getCurrentSession()?.getMediaSession():null;
 const site=p=>new URL(p,location.href.split(/[?#]/)[0]).href;
 // Un logo n'a pas de son : une simple horloge remplace le lecteur
@@ -494,7 +205,7 @@ const audio={
   set src(u){loc.src=u;tv.t=0;tv.loaded=false;tv.job++},
   load(){loc.load()},
   pause(){if(still()){clk.t=audio.currentTime;clk.on=false;return}loc.pause();if(!tv.on)return;audio.currentTime;tv.want=false;const m=tvMedia();if(m&&m.playerState!=='IDLE')m.pause(new chrome.cast.media.PauseRequest(),()=>{},()=>{})},
-  play(){if(still()){if(G.st==='play'){clk.s=performance.now();clk.on=true}tvLogo();return Promise.resolve()}if(!tv.on)return loc.play();tv.want=true;const m=tvMedia(),v=G.st==='show'?'show':'quiz'+G.hint;
+  play(){if(still()){if(G.st==='play'){clk.s=performance.now();clk.on=true}tvLogo();return Promise.resolve()}if(!tv.on)return loc.play();tv.want=true;const m=tvMedia(),v=RECEIVER?'jeu':G.st==='show'?'show':'quiz'+G.hint;
     if(m&&tv.view===v&&m.playerState!=='IDLE'){m.play(new chrome.cast.media.PlayRequest(),()=>{},()=>{});return Promise.resolve()}
     return tvLoad(v)}
 };
@@ -502,7 +213,7 @@ async function tvLoad(view){
   const job=++tv.job,C=chrome.cast.media,at=audio.currentTime,s=G.song,show=view==='show',md=new C.MusicTrackMediaMetadata();
   // Rien qui trahisse la réponse avant la révélation
   const cl=given(),sc=[...G.players].sort((a,b)=>b.s-a.s).map(p=>p.n+' '+p.s).join('  ·  ');
-  md.title=show?s.title:cl.at(-1)||(isFilm(s)?'Quel film ?':'Qui buzze ?');
+  md.title=show?s.title:cl.at(-1)||(isFilm(s)?'Quel film ?':'Levez la main !');
   md.artist=show?s.artist+(isFilm(s)?'  ·  Film : '+s.note:s.year?', '+s.year:''):cl.slice(0,-1).join('   ')||'Question '+G.round+' sur '+G.total;
   md.albumName=(show&&G.win!=null?G.say+', '+G.players[G.win].n+' !   ':'')+sc;
   md.images=[new chrome.cast.Image(show?(G.win!=null?site('tv/bravo-'+G.players[G.win].av+'.png'):G.hit.cover||site('tv/theme-0.png')):site(cl.length?'tv/indice-'+cl.length+'.png':'tv/theme-'+(Object.keys(RAW).indexOf(s.theme)+1)+'.png'))];
@@ -512,7 +223,7 @@ async function tvLoad(view){
   catch{if(job!==tv.job||!tv.on)return;tv.msg='La télé n’a pas pu lire cet extrait : le son revient sur le téléphone.';tvStop()}
 }
 // Grande image entre les chansons
-function tvImage(p){if(!tv.on)return;const C=chrome.cast.media,job=++tv.job,info=new C.MediaInfo(site(p),'image/png');info.metadata=new C.GenericMediaMetadata();info.streamType=C.StreamType.NONE;tv.loaded=false;tv.want=false;
+function tvImage(p){if(!tv.on||RECEIVER)return;const C=chrome.cast.media,job=++tv.job,info=new C.MediaInfo(site(p),'image/png');info.metadata=new C.GenericMediaMetadata();info.streamType=C.StreamType.NONE;tv.loaded=false;tv.want=false;
   cast.framework.CastContext.getInstance().getCurrentSession()?.loadMedia(new C.LoadRequest(info)).catch(()=>{});return job}
 const tvStop=()=>cast.framework.CastContext.getInstance().endCurrentSession(true);
 function tvChange(){const x=cast.framework.CastContext.getInstance(),se=x.getCurrentSession(),S=cast.framework.SessionState,on=[S.SESSION_STARTED,S.SESSION_RESUMED].includes(x.getSessionState());
@@ -521,7 +232,7 @@ function tvChange(){const x=cast.framework.CastContext.getInstance(),se=x.getCur
   else{const at=tv.t,go=tv.want;Object.assign(tv,{on:false,loaded:false,want:false,name:''});if(G?.song){try{loc.currentTime=at}catch{}if(go&&(G.st==='play'||G.st==='show'))play()}}
   draw()}
 window.__onGCastApiAvailable=ok=>{if(!ok)return;try{const x=cast.framework.CastContext.getInstance();
-  x.setOptions({receiverApplicationId:chrome.cast.media.DEFAULT_MEDIA_RECEIVER_APP_ID,autoJoinPolicy:chrome.cast.AutoJoinPolicy.ORIGIN_SCOPED});
+  x.setOptions({receiverApplicationId:RECEIVER||chrome.cast.media.DEFAULT_MEDIA_RECEIVER_APP_ID,autoJoinPolicy:chrome.cast.AutoJoinPolicy.ORIGIN_SCOPED});
   x.addEventListener(cast.framework.CastContextEventType.SESSION_STATE_CHANGED,tvChange);tv.ok=true;tvChange()}catch{tv.ok=false}};
 if(location.protocol==='https:'||location.hostname==='localhost'){const s=document.createElement('script');s.src='https://www.gstatic.com/cv/js/sender/v1/cast_sender.js?loadCastFramework=1';s.async=true;document.head.append(s)}
 
@@ -543,7 +254,7 @@ function start(){
 }
 let token=0,next=null;
 async function load(){
-  const my=++token;audio.pause();Object.assign(G,{st:'load',buzz:null,help:cfg.level==='facile',got:{},out:[],bad:[],pick:null,win:null,say:'',yay:[],skip:0,base:0,hint:0,song:null,hit:null});draw();
+  const my=++token;audio.pause();Object.assign(G,{st:'load',buzz:null,help:cfg.level==='facile',got:{},out:[],bad:[],pick:null,win:null,say:'',yay:[],peek:false,skip:0,base:0,hint:0,song:null,hit:null});draw();
   while(G.queue.length){const s=G.queue[0];
     try{const hit=await(next?.s===s?next.p:find(s));if(my!==token)return;
       if(hit){G.queue.shift();use(s,hit);prefetch();return}
@@ -552,7 +263,7 @@ async function load(){
   G.st=G.round>1?'end':'none';G.short=true;draw();
 }
 function prefetch(){const s=G.queue[0];next=s?{s,p:find(s)}:null;next?.p.catch(()=>{})}
-function use(s,hit){G.song=s;G.hit=hit;G.frame=frame0();store.set('seen',[...store.get('seen',[]).filter(k=>k!==key(s)),key(s)].slice(-600));
+function use(s,hit){G.song=s;G.hit=hit;G.frame=frame0();store.set('seen',[...store.get('seen',[]).filter(k=>k!==key(s)),key(s)].slice(-3000));
   if(s.logo){loc.pause();clk.t=0;clk.on=false}else{audio.src=hit.url;audio.load()}
   const all=[...SONGS,...mine()].filter(x=>key(x)!==key(s)),kin=mix(all.filter(x=>s.logo&&x.logo&&x.artist===s.artist)),same=[...kin,...mix(all.filter(x=>x.theme===s.theme&&!kin.includes(x)))],rest=mix(all.filter(x=>x.theme!==s.theme&&!x.film&&!x.logo));
   G.opts=mix([s,...[...same,...rest].slice(0,3)]);G.st='ready';draw()}
@@ -567,7 +278,7 @@ const FILM='Films et séries',isFilm=s=>s.theme===FILM;
 const mask=t=>t.split(' ').map(w=>w.replace(/[\p{L}\p{N}]/gu,(c,i)=>i&&/[\p{L}\p{N}]/u.test(w[0])?'_':c).split('').join('\u2009')).join('\u2003');
 const clues=s=>s.logo?['Domaine : '+s.artist,'Pays d’origine : '+s.logo.country,'Marque : '+mask(s.title)]:[isFilm(s)?'':s.year&&'Sorti en '+s.year,(s.film?'Film : ':'Artiste : ')+mask(s.artist),isFilm(s)&&s.note?'Film : '+mask(s.note):'','Titre : '+mask(s.title)].filter(Boolean);
 const given=()=>clues(G.song).slice(0,G.hint);
-function tick(){const b=document.getElementById('bar');if(!G)return;
+function tick(){const b=document.getElementById('bar');if(!G)return;if(G.st==='buzz')return hand();
   if(G.st==='play'&&elapsed()<limit()&&audio.ended&&audio.currentTime>3){G.base+=audio.currentTime;audio.currentTime=0;play()}
   else if(G.st==='play'&&(elapsed()>=limit()||audio.ended)){audio.pause();G.st='over';G.say='';SFX.over();draw()}
   else if(b&&G.st!=='over'){b.style.width=Math.max(0,100-elapsed()/limit()*100)+'%';document.body.classList.toggle('hot',G.st==='play'&&limit()-elapsed()<5);
@@ -579,7 +290,12 @@ const resume=()=>{if(elapsed()>=limit())G.st='over';else{G.st='play';play()}};
 function judge(){const v=G.pick,i=G.buzz;G.pick=null;
   if(G.opts[v]===G.song){const p=G.players[i];G.win=i;p.k++;G.say=any(YES);A.pt(i+'-0');if(!G.song.logo)A.pt(i+'-1');A.show();SFX.win();clap();party(90,p.c);boom(p,G.say)}
   else{miss(i);G.bad.push(v);G.out.push(i);G.buzz=null;if(G.out.length===G.players.length)A.show();else resume()}}
-const miss=i=>{G.players[i].k=0;G.say=any(NO)+', '+G.players[i].n+' !';SFX.bad();navigator.vibrate?.(200)};
+const miss=(i,t)=>{G.players[i].k=0;G.say=(t||any(NO))+', '+G.players[i].n+' !';SFX.bad();navigator.vibrate?.(200)};
+const HAND=5000;
+const left5=()=>Math.max(0,HAND-(performance.now()-G.up));
+function hand(){if(G.quit||G.peek)return;const ms=left5(),n=Math.ceil(ms/1000),c=document.getElementById('count');
+  if(c){c.style.setProperty('--p',ms/HAND*100+'%');if(c.firstElementChild.textContent!==''+n){c.firstElementChild.textContent=n;if(n&&n<HAND/1000)snd([[n>1?660:990,.09]],'square',.1)}}
+  if(ms<=0){A.wrong('Trop tard');draw()}}
 const A={
   team:v=>{cfg.players.push('Joueur '+(cfg.players.length+1));fillAv()},drop:v=>{cfg.players.splice(v,1);cfg.av.splice(v,1)},
   av(v){let n=cfg.av[v];do n=(n+1)%COL.length;while(cfg.av.includes(n)&&n!==cfg.av[v]);cfg.av[v]=n},
@@ -587,11 +303,13 @@ const A={
   level:v=>{cfg.level=v},rounds:v=>{cfg.rounds=+v},
   start,retry:load,
   play(){if(G.st==='over'){audio.currentTime=0;G.base=0}G.st='play';play()},
-  buzz(v){audio.pause();G.buzz=+v;if(G.pick!=null)judge();else{G.st='buzz';tvImage('tv/buzz-'+G.players[+v].av+'.png');SFX.buzz(+v);navigator.vibrate?.(60)}},
+  buzz(v){audio.pause();G.buzz=+v;if(G.pick!=null)judge();else{G.st='buzz';G.peek=false;G.up=performance.now();tvImage('tv/buzz-'+G.players[+v].av+'.png');SFX.buzz(+v);navigator.vibrate?.(60)}},
   pick(v){audio.pause();G.pick=+v;if(G.buzz==null&&G.players.length-G.out.length===1)G.buzz=G.players.findIndex((t,i)=>!G.out.includes(i));
     if(G.buzz==null)G.st='who';else judge()},
   cancel(){G.pick=null;resume()},
-  wrong(){miss(G.buzz);if(G.players.length>1)G.out.push(G.buzz);G.buzz=null;if(G.out.length===G.players.length)A.show();else resume()},
+  peek(){G.peek=true},
+  good(){const i=G.buzz,p=G.players[i];G.win=i;p.k++;G.say=any(YES);A.pt(i+'-0');A.show();SFX.win();clap();party(90,p.c);boom(p,G.say)},
+  wrong(t){miss(G.buzz,t);G.out.push(G.buzz);G.buzz=null;if(G.out.length===G.players.length)A.show();else resume()},
   help(){G.help=true},
   hint(){if(G.hint<clues(G.song).length){G.hint++;SFX.pt();if(tv.on&&G.st==='play'&&!G.song.logo)play()}},
   show(){G.st='show';if(audio.ended)audio.currentTime=0;play();},
@@ -607,10 +325,10 @@ const A={
   tv(){tv.msg='';
     if(!tv.ok){tv.msg=location.protocol!=='https:'&&location.hostname!=='localhost'?'Ouvre l’appli depuis son adresse internet pour envoyer vers la télé.':'Ce navigateur ne sait pas envoyer vers la télé. Sur Android, ouvre l’appli dans Chrome. Sinon, utilise la recopie d’écran du téléphone.';return}
     cast.framework.CastContext.getInstance().requestSession().catch(e=>{if(e==='cancel')return;tv.msg='Télé introuvable. Vérifie qu’elle est allumée et sur le même wifi que le téléphone.';draw()})},
-  ask(){audio.pause();if(G.st==='play')G.st='ready';G.quit=true},stay(){G.quit=false},
+  ask(){audio.pause();if(G.st==='play')G.st='ready';G.quit=true},stay(){G.quit=false;G.up=performance.now()},
   home(){token++;audio.pause();next=null;G=null;tvImage('tv/attente.png')},
 };
-app.onclick=e=>{const b=e.target.closest('button[data-a]');if(!b)return;A[b.dataset.a](b.dataset.v);if(!G)store.set('cfg',cfg);const st=G?.st;draw();
+app.onclick=e=>{const b=e.target.closest('button[data-a]');if(!b)return;A[b.dataset.a](b.dataset.v||undefined);if(!G)store.set('cfg',cfg);const st=G?.st;draw();
   if(st)scrollTo(0,['pt','gage'].includes(b.dataset.a)?scrollY:0);
   if(b.id)document.getElementById(b.id)?.focus({preventScroll:true})};
 app.oninput=e=>{const i=e.target;if(i.dataset.t)cfg.players[+i.dataset.t]=i.value;if(i.id==='mine'){cfg.mine=i.value;const n=mine().length;document.getElementById('cnt').textContent=n+' chanson'+(n>1?'s':'')+' reconnue'+(n>1?'s':'')}store.set('cfg',cfg);if(i.id==='mine')avail()};
@@ -618,25 +336,34 @@ app.onchange=e=>{if(e.target.id==='mine')draw()};
 
 // ---- Affichage
 const disc=(sp,c='#d9203c')=>`<svg class="disc ${sp?'spin':''}" viewBox="0 0 200 200" aria-hidden="true"><circle cx="100" cy="100" r="98" fill="#23131c"/>${[88,78,68,58,48].map(r=>`<circle cx="100" cy="100" r="${r}" fill="none" stroke="#49333f" stroke-width="1.5"/>`).join('')}<path d="M100 100 40 22A98 98 0 0 1 78 5ZM100 100 160 178A98 98 0 0 1 122 195Z" fill="#fff" opacity=".16"/><circle cx="100" cy="100" r="36" fill="${c}"/><path d="M92 82v26a8 6 0 1 0 5 5V91l16-4v16a8 6 0 1 0 5 5V76Z" fill="#fff8e4"/><circle cx="100" cy="100" r="3" fill="#ffc928"/></svg>`;
-// Dix personnages, dessinés avec les mêmes pièces : corps, coiffe, yeux, bouche
-const O='stroke="#23131c" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"',SK=['#ff5d73','#35b6e8','#b77bea','#ff9a3d','#4cc97a','#ff7ac0','#7d91ff','#c99263','#2fc4b5','#a9a3b5'];
-const BODY=['M18 112C10 60 24 34 60 34S110 60 102 112Q91 104 81 112T60 112T39 112T18 112Z','M20 112V58Q20 32 60 32T100 58V112Z','M60 26C96 40 112 86 98 112H22C8 86 24 40 60 26Z'];
-const HAT=[
- `<path d="M18 66C14 12 106 12 102 66" fill="none" ${O} style="stroke-width:7"/><rect x="6" y="54" width="18" height="30" rx="8" fill="#ffc928" ${O}/><rect x="96" y="54" width="18" height="30" rx="8" fill="#ffc928" ${O}/>`,
- `<path d="M46 36 34 10M74 36 86 10" ${O}/><circle cx="34" cy="9" r="7" fill="#ffc928" ${O}/><circle cx="86" cy="9" r="7" fill="#ffc928" ${O}/>`,
- `<path d="M34 38 32 6 48 22 60 2 72 22 88 6 86 38Q60 28 34 38Z" fill="#ffc928" ${O}/>`,
- `<path d="M24 50 20 12 48 34ZM96 50 100 12 72 34Z" fill="#ffd9a8" ${O}/>`,
- `<path d="M36 38 40 10 50 28 60 0 70 28 80 10 84 38Q60 28 36 38Z" fill="#d9203c" ${O}/>`,
- `<path d="M44 38C20 -14 40 -14 54 34M66 34C80 -14 100 -14 76 38" fill="#ffd0e6" ${O}/>`,
- `<path d="M28 40C26 8 94 8 92 40ZM88 40H114" fill="#ffc928" ${O}/>`,
- `<path d="M20 54C-6 40 10 8 34 14 44 -8 78 -8 86 14 112 8 126 40 100 54 84 30 36 30 20 54Z" fill="#4a2a1a" ${O}/>`,
- `<path d="M24 38H96M36 38V6H84V38" fill="#23131c" ${O}/><path d="M37 27H83" stroke="#d9203c" stroke-width="8"/>`,
- `<path d="M60 30 32 14V44ZM60 30 88 14V44Z" fill="#d9203c" ${O}/><circle cx="60" cy="30" r="7" fill="#fff" ${O}/>`];
-const mon=(i,mood='',cls='',n=0)=>{const g=i===8||i===4,one=i===1,Y=66;
-  const eyes=mood==='sad'?`<path d="M36 62 48 70 36 78M84 62 72 70 84 78" fill="none" ${O}/>`:mood==='win'?`<path d="M34 72Q42 58 50 72M70 72Q78 58 86 72" fill="none" ${O}/>`:g?`<path d="M28 58H56V66Q54 78 42 78T28 66ZM64 58H92V66Q90 78 78 78T64 66ZM56 62H64" fill="#23131c" ${O}/><path d="M34 63 40 71M70 63 76 71" stroke="#fff" stroke-width="3"/>`
-   :(one?[[60,17]]:[[43,11],[77,11]]).map(([x,q])=>`<circle cx="${x}" cy="${Y}" r="${q}" fill="#fff" ${O}/><circle cx="${x+2}" cy="${Y+1}" r="${q*.48}" fill="#23131c"/>`).join('');
-  const mouth=mood==='sad'?`<path d="M46 98Q60 84 74 98" fill="none" ${O}/>`:mood?`<path d="M42 84H78Q76 106 60 106T42 84Z" fill="#7a1025" ${O}/><path d="M52 101Q60 93 68 101Q60 108 52 101Z" fill="#ff8fa3"/>`:`<path d="M46 88Q60 100 74 88" fill="none" ${O}/>`;
-  return`<svg class="mon ${cls}" style="--n:${n}" viewBox="0 0 120 118" aria-hidden="true"><path d="${BODY[i%3]}" fill="${SK[i]}" ${O}/><path d="M28 60Q32 44 46 40" fill="none" stroke="#fff" stroke-width="6" stroke-linecap="round" opacity=".55"/>${HAT[i]}${eyes}${mouth}</svg>`};
+// Combattants originaux, dans l'esprit des mangas d'arts martiaux : peau, coiffure, tenue à la couleur du joueur
+const O='stroke="#23131c" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"',SK=['#ff5d73','#35b6e8','#b77bea','#ff9a3d','#4cc97a','#ff7ac0','#7d91ff','#c99263','#2fc4b5','#a9a3b5','#ffb02e','#ff8fb1','#5fb0ff','#ff7043'];
+const p=(d,f)=>`<path d="${d}" fill="${f}" ${O}/>`;
+// [peau, sourcils, derrière la tête, devant la tête, cils]
+const HERO=[
+ ['#ffd2a1','#23131c',p('M30 66 4 62 20 48 2 32 26 32 18 8 42 20 52 0 66 18 88 2 88 24 114 20 100 40 118 54 92 66Z','#2b2140'),p('M29 58 32 34 42 48 50 30 60 50 68 30 78 48 88 34 91 58 90 30Q60 12 30 30Z','#2b2140')+p('M28 50Q60 40 92 50V58Q60 48 28 58Z','#fff')],
+ ['#ffdcb0','#c98a00',p('M28 68 10 50 20 42 8 22 28 26 28 2 46 14 60 -8 74 14 92 2 92 26 112 22 100 42 110 50 92 68Z','#ffd21f'),p('M29 56 34 32 46 46 58 22 64 48 78 30 91 56 88 26Q60 8 32 26Z','#ffd21f')],
+ ['#7ccf6a','#2f7d3a',p('M30 60 2 50 24 74ZM90 60 118 50 96 74Z','#7ccf6a'),`<path d="M48 36Q44 10 26 10M72 36Q76 10 94 10" fill="none" ${O}/>`+p('M20 10a6 6 0 1 0 12 0a6 6 0 1 0-12 0ZM88 10a6 6 0 1 0 12 0a6 6 0 1 0-12 0Z','#ffc928')+`<path d="M46 42Q60 36 74 42M50 49Q60 45 70 49" fill="none" ${O} style="stroke-width:3"/>`],
+ ['#f6c08c','#4a1a12',p('M28 62 22 30 34 34 36 6 48 18 60 -8 72 18 84 6 86 34 98 30 92 62Z','#8f2a1c'),p('M29 54 30 30Q60 10 90 30L91 54 78 38 60 52 42 38Z','#8f2a1c')],
+ ['#ffcf9c','#23131c','',p('M27 46Q60 34 93 46V56Q60 44 27 56Z','#d9203c')+p('M92 48 114 38 108 52 118 60 94 58Z','#d9203c')+`<path d="M42 32Q48 26 56 25" fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round" opacity=".8"/>`],
+ ['#ff9fd0','#a02468',p('M62 34C58 10 78 -6 100 6 112 14 104 28 94 22 88 14 78 20 82 36Z','#ff9fd0'),`<path d="M34 84h9M77 84h9" ${O} stroke="#e0569b"/>`],
+ ['#ffdcb8','#1a6f8a',p('M26 44Q6 60 14 92L36 84V40ZM94 44Q114 60 106 92L84 84V40Z','#38c6d9'),p('M28 58Q24 18 60 18T92 58Q84 40 66 38 56 48 28 58Z','#38c6d9')+p('M30 32a11 9 0 1 0 22 0a11 9 0 1 0-22 0ZM66 32a11 9 0 1 0 22 0a11 9 0 1 0-22 0ZM52 32H66Z','#fff3a8'),1],
+ ['#ffd9b0','#5b4a9c',p('M92 100 116 18 106 14 82 92Z','#dfe6ee')+p('M28 40Q14 60 24 84L38 76V36ZM92 40Q106 60 96 84L82 76V36Z','#a99be8'),p('M28 60Q22 16 60 16T92 60L80 40 62 34Q56 52 28 60Z','#a99be8')],
+ ['#f3c596','#fff','',p('M4 40Q30 34 60 2 90 34 116 40 90 52 60 50T4 40Z','#e8b64c')+`<path d="M38 28Q60 38 82 28" fill="none" ${O} style="stroke-width:3"/>`],
+ ['#eee9f7','#5b2a8c',p('M34 44Q12 38 8 12 26 14 46 34ZM86 44Q108 38 112 12 94 14 74 34Z','#4b3a5c'),p('M42 30Q60 8 78 30 72 46 60 48T42 30Z','#9a4fd0')+`<path d="M54 26Q58 21 63 22" stroke="#fff" stroke-width="4" fill="none" stroke-linecap="round" opacity=".8"/>`],
+ ['#ffdcb8','#23131c',p('M44 26C36 4 84 4 76 26ZM30 46Q20 66 26 92L38 82V44ZM90 46Q100 66 94 92L82 82V44Z','#2b2140'),p('M28 60Q24 20 60 20T92 60Q90 46 74 40 58 52 44 40 32 46 28 60Z','#2b2140')+p('M46 20Q60 14 74 20V27Q60 21 46 27Z','#d9203c'),1],
+ ['#ffd9b0','#23131c',p('M30 44C8 38 2 66 12 92 24 88 36 70 36 54ZM90 44C112 38 118 66 108 92 96 88 84 70 84 54Z','#33284f')+p('M18 58 34 52 36 60 20 67ZM102 58 86 52 84 60 100 67Z','#fff'),p('M28 58Q26 20 60 20T92 58L82 42 74 52 64 38 52 52 44 40Z','#33284f'),1],
+ ['#ffe3c4','#c98a00',p('M26 46Q14 70 24 92L40 84V44ZM94 46Q106 70 96 92L80 84V44Z','#ffe27a'),p('M27 62Q22 18 60 18T93 62Q92 46 80 36 62 36 50 30 42 50 27 62Z','#ffe27a')+`<circle cx="29" cy="80" r="4" fill="#ffc928" stroke="#23131c" stroke-width="3"/><circle cx="91" cy="80" r="4" fill="#ffc928" stroke="#23131c" stroke-width="3"/>`,1],
+ ['#ffd9b0','#23131c',p('M26 44Q12 66 20 94L38 84V40ZM94 44Q108 66 100 94L82 84V40Z','#1f1b33'),p('M28 62Q24 18 60 18T92 62Q90 44 60 28 34 42 28 62Z','#1f1b33')+`<circle cx="91" cy="82" r="4.500" fill="none" stroke="#23131c" stroke-width="3"/>`]];
+const mon=(i,mood='',cls='',n=0)=>{const[sk,br,back,front,lash]=HERO[i],old=i===8,W=mood==='win',sad=mood==='sad';
+  const eyes=old?`<path d="M30 58H57V68Q55 78 43 78T30 68ZM63 58H90V68Q88 78 77 78T63 68ZM57 62H63" fill="#23131c" ${O}/><path d="M36 63 41 70M69 63 74 70" stroke="#fff" stroke-width="3"/>`
+   :sad?`<path d="M38 62 48 69 38 76M82 62 72 69 82 76" fill="none" ${O}/>`:W?`<path d="M35 72Q43 60 51 72M69 72Q77 60 85 72" fill="none" ${O}/>`
+   :[44,76].map(x=>`<ellipse cx="${x}" cy="69" rx="8.500" ry="9.500" fill="#fff" stroke="#23131c" stroke-width="3"/><circle cx="${x+(x<60?1.500:-1.500)}" cy="70" r="5" fill="${i===1?'#13a08c':'#23131c'}"/><circle cx="${x+2}" cy="67" r="1.800" fill="#fff"/>`).join('');
+  const brow=old?'':sad?`<path d="M35 58 50 53M85 58 70 53" fill="none" ${O} stroke="${br}"/>`:`<path d="M34 55 52 61M86 55 68 61" fill="none" ${O} style="stroke:${br};stroke-width:5"/>`;
+  const cils=lash&&!sad&&!W?`<path d="M36 65 29 61M84 65 91 61M35 70 28 69M85 70 92 69" fill="none" ${O} style="stroke-width:3"/>`:'';
+  const mouth=sad?`<path d="M50 90Q60 82 70 90" fill="none" ${O}/>`:mood?`<path d="M46 82H74Q72 96 60 96T46 82Z" fill="#7a1025" stroke="#23131c" stroke-width="3" stroke-linejoin="round"/><path d="M49 84H71V87H50Z" fill="#fff"/>`:`<path d="M50 87Q62 92 71 84" fill="none" ${O}/>`;
+  const aura=W?`<path d="M60-6 72 8 90-2 92 18 114 18 106 38 122 52 108 66 120 86 104 92 108 116H12L16 92 0 86 12 66-2 52 14 38 6 18 28 18 30-2 48 8Z" fill="#fff36b" stroke="#ffb300" stroke-width="3" stroke-linejoin="round"/>`:'';
+  return`<svg class="mon ${cls}" style="--n:${n}" viewBox="0 -10 120 128" aria-hidden="true">${aura}${back}<path d="M22 116Q24 96 46 94H74Q96 96 98 116Z" fill="${SK[i]}" ${O}/><path d="M46 95 60 113 74 95" fill="#fff" ${O} style="stroke-width:3"/><path d="M29 56Q29 28 60 28T91 56Q91 80 78 91 68 99 60 99T42 91Q29 80 29 56Z" fill="${sk}" ${O}/>${eyes}${cils}${brow}${old?`<path d="M36 82Q48 76 60 82 72 76 84 82 86 102 60 116 34 102 36 82Z" fill="#fff" ${O}/>`:''}${mouth}${front}</svg>`};
 // Avant la réponse, on ne montre qu'une partie du logo (f = 0, 1), puis toute la zone sans le nom (2)
 const logoCard=(l,f)=>{let[x,y,w,q]=(f==='r'?'0 0 24 24':l.zone).split(' ').map(Number);const k=[.42,.68,1][f]??1,n=parseInt(l.color,16),lum=(.3*(n>>16)+.59*(n>>8&255)+.11*(n&255))/255;
   x+=w*(1-k)/2;y+=q*(1-k)/2;w*=k;q*=k;const p=f==='r'||f===2?Math.min(.8,w/20):0;
@@ -651,20 +378,23 @@ const avail=()=>{const n=pool().length,b=document.getElementById('b-start-');if(
   const s=document.getElementById('few');if(s)s.textContent=n&&n<cfg.rounds?`Il y a ${n} question${n>1?'s':''} avec ces réglages : la partie sera plus courte.`:''};
 function setup(){
   const open=document.querySelector('#own')?.open,openH=document.querySelector('#how')?.open;
-  app.innerHTML=`<div class="stack setup"><header class="hero wide"><div>${logo}<p class="sub">Le blind test de la famille</p></div><div class="crew">${[...cfg.av,...COL.keys()].filter((x,i,a)=>a.indexOf(x)===i).slice(0,5).map((a,i)=>mon(a,i%2?'sing':'','dance',i)).join('')}</div></header>
+  app.innerHTML=`<div class="stack setup"><header class="hero wide"><div>${logo}<p class="sub">Le blind test de la famille</p></div><div class="crew">${[...cfg.av,...CAST].filter((x,i,a)=>a.indexOf(x)===i).slice(0,5).map((a,i)=>mon(a,i%2?'sing':'','dance',i)).join('')}</div></header>
   <section><h2>Les joueurs</h2><p style="margin:-6px 0 12px">Touche un personnage pour en changer.</p><div class="players">${cfg.players.map((t,i)=>`<div class="team" style="--c:${SK[cfg.av[i]]}">${btn('av',mon(cfg.av[i]),i,'face',`aria-label="Changer le personnage du joueur ${i+1}"`)}<input id="t${i}" data-t="${i}" value="${esc(t)}" maxlength="22" aria-label="Nom du joueur ${i+1}">${cfg.players.length>1?btn('drop','×',i,'',`aria-label="Retirer le joueur ${i+1}"`):''}</div>`).join('')}${cfg.players.length<10?btn('team','Ajouter un joueur'):''}</div></section>
   <section><h2>La difficulté</h2><div class="grid">${Object.entries(LV).map(([k,l])=>btn('level',`${l.n}<small>${l.d}</small>`,k,'pick',`aria-pressed="${cfg.level===k}"`)).join('')}</div>
   <h2 style="margin-top:24px">Nombre de questions</h2><div class="row">${[5,10,15,20].map(n=>btn('rounds',n,n,'pick',`aria-pressed="${cfg.rounds===n}"`)).join('')}</div></section>
   <section class="wide"><h2>Les thèmes</h2><div class="grid">${[...THEMES,...(mine().length?[MINE]:[])].map(t=>btn('theme',t,t,'pick',`aria-pressed="${cfg.themes.includes(t)}"`)).join('')}</div></section>
   <div class="wide"><p id="few" style="margin-bottom:8px"></p>${btn('start','Lancer la partie','','go')}<div style="margin-top:14px">${tvBtn()}</div></div>
-  <details id="how" ${openH?'open':''}><summary>Jouer sur la télé ou une enceinte</summary><p><b>Bouton « Envoyer vers la télé ».</b> La télé joue la musique et montre les titres et les scores ; on buzze sur le téléphone. Il faut Chrome sur Android et le même wifi.</p><p><b>Voir tout le jeu sur la télé.</b> Sur Android, ouvre le volet rapide et touche Smart View, Caster ou Partage d'écran. Sur iPhone, ouvre le centre de contrôle et touche Recopie de l'écran. Tourne le téléphone à l'horizontale pour remplir la télé.</p><p><b>Enceinte Bluetooth.</b> Connecte-la dans les réglages Bluetooth du téléphone : le son y passe tout seul.</p></details>
+  <details id="law"><summary>Les règles du jeu</summary>${RULES}</details>
+  <details id="how" ${openH?'open':''}><summary>Jouer sur la télé ou une enceinte</summary><p><b>Bouton « Envoyer vers la télé ».</b> La télé joue la musique et montre les titres et les scores ; on touche les noms sur le téléphone. Il faut Chrome sur Android et le même wifi.</p><p><b>Voir tout le jeu sur la télé.</b> Sur Android, ouvre le volet rapide et touche Smart View, Caster ou Partage d'écran. Sur iPhone, ouvre le centre de contrôle et touche Recopie de l'écran. Tourne le téléphone à l'horizontale pour remplir la télé.</p><p><b>Enceinte Bluetooth.</b> Connecte-la dans les réglages Bluetooth du téléphone : le son y passe tout seul.</p></details>
   <details id="own" ${open?'open':''}><summary>Ajouter nos chansons</summary><p>Une par ligne, sous la forme : Artiste - Titre. Elles créent le thème « ${MINE} ».</p><textarea id="mine" aria-label="Nos chansons" placeholder="Stromae - Santé">${esc(cfg.mine)}</textarea><p id="cnt">${mine().length} chanson${mine().length>1?'s':''} reconnue${mine().length>1?'s':''}</p></details></div>`;avail()}
 let last='';
 function draw(){
-  const now=G?G.round+G.st+G.buzz+!!G.quit:'home';render();
+  const now=G?G.round+G.st+G.buzz+!!G.quit:'home';render();tvState();
   document.body.classList.remove('hot');document.body.style.backgroundColor=G&&G.song&&G.st!=='end'?BGS[G.song.theme]||'#ffc928':'#ffc928';
   if(now!==last&&G?.st!=='show')document.getElementById('boom').className='';
   if(now!==last)app.querySelector('.side,.podium')?.classList.add('in');last=now}
+const HANDSVG=`<svg viewBox="0 0 40 48" width="40" height="48" aria-hidden="true"><path d="M10 26V11a3.500 3.500 0 0 1 7 0V7a3.500 3.500 0 0 1 7 0v4a3.500 3.500 0 0 1 7 0v5a3.500 3.500 0 0 1 6 0v14c0 9-5 15-14 15-7 0-10-3-13-8L4 29c-2-4 3-7 6-3Z" fill="#ffd9a8" stroke="#23131c" stroke-width="3" stroke-linejoin="round"/><path d="M17 11V23M24 11V23M31 15V24" stroke="#23131c" stroke-width="2.500" stroke-linecap="round"/></svg>`;
+const RULES=`<ol class="rules"><li><i>${HANDSVG}</i><span><b>Lève la main</b> pour répondre. On touche ton nom et la musique s’arrête.</span></li><li><i class="n">5</i><span><b>5 secondes</b> pour donner ta réponse, pas une de plus.</span></li><li><i class="n x">×</i><span><b>Mauvaise réponse ?</b> Le jeu reprend et tu attends la question suivante. Aux autres de lever la main !</span></li></ol>`;
 const tvBtn=small=>btn('tv',`<svg viewBox="0 0 32 28" width="28" height="25" aria-hidden="true"><path d="M3 9V4H29V22H18" fill="none" stroke="currentColor" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/><path d="M3 14A11 11 0 0 1 14 25M3 19.500A5.500 5.500 0 0 1 8.500 25" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"/><circle cx="4" cy="24" r="2" fill="currentColor"/></svg>${small?'':`<span>${tv.on?'Connecté à '+esc(tv.name):'Envoyer vers la télé'}</span>`}`,'',`tele ${tv.on?'live':''}`,small?`aria-label="${tv.on?'Télé connectée':'Envoyer vers la télé'}"`:'')+(!small&&tv.msg?`<p class="err" role="status" style="margin-top:12px">${tv.msg}</p>`:'');
 const names=a=>a.length<2?a[0]:a.slice(0,-1).join(', ')+' et '+a.at(-1);
 // Le gage : pour le dernier, ou les derniers à égalité ; aucun si tout le monde a le même score
@@ -682,24 +412,24 @@ function render(){
     <div class="podium">${[1,0,2].map(p=>{const t=r[p];if(!t)return'<section></section>';const k=r.findIndex(x=>x.s===t.s);return`<section>${mon(t.av,k?'sing':'win',k?'dance':'jump',p)}<div class="big step" style="--c:${t.c};--h:${[190,140,105][k]}px;--i:${2-p}"><b>${t.s}</b>${esc(t.n)}</div></section>`}).join('')}</div>
     ${r.length>3?`<div class="pod">${r.slice(3).map(t=>`<div class="big" style="--c:${t.c}"><span>${esc(t.n)}</span><span>${t.s}</span></div>`).join('')}</div>`:''}${gage(r)}${btn('start','Rejouer','','go')}${btn('home','Changer les réglages')}</div>`;return}
   let left,right;
-  if(st==='show'){const cats=s.logo?['Marque']:['Titre',s.film?'Film':'Artiste',...(isFilm(s)?['Film']:s.year?['Année']:[])];
+  if(st==='show'){const cats=s.logo?['Marque']:['Titre',s.film?'Film':'Artiste',...(isFilm(s)?['Film']:[])];
     left=s.logo?logoCard(s.logo,'r'):`${G.hit.cover?`<img class="cover" src="${esc(G.hit.cover)}" alt="">`:disc(1)}`;
-    right=`<div>${G.win!=null?`<p class="big sub">${G.say}, ${esc(G.players[G.win].n)} !</p>`:''}<p class="big ans">${esc(s.title)}</p><p class="sub">${esc(s.artist)}${s.logo?', '+esc(s.logo.country):''}${s.year&&!isFilm(s)?', '+esc(s.year):''}</p>${s.note?`<p class="sub">Film : <b>${esc(s.note)}</b></p>`:''}</div><p><b>Qui a trouvé quoi ?</b> 1 point par case${s.year&&!isFilm(s)?', année à 2 ans près':''}.</p>
+    right=`<div>${G.win!=null?`<p class="big sub">${G.say}, ${esc(G.players[G.win].n)} !</p>`:''}<p class="big ans">${esc(s.title)}</p><p class="sub">${esc(s.artist)}${s.logo?', '+esc(s.logo.country):''}${s.year&&!isFilm(s)?', '+esc(s.year):''}</p>${s.note?`<p class="sub">Film : <b>${esc(s.note)}</b></p>`:''}</div><p><b>Qui a trouvé quoi ?</b> 1 point par case.</p>
     ${G.players.map((t,i)=>`<div class="score" style="--c:${t.c}"><b><span class="face">${mon(t.av,G.got[i+'-0']||G.got[i+'-1']?'win':'')}</span><span>${esc(t.n)}</span>${fire(t)}<span>${t.s}</span></b><div class="chips">${cats.map((c,j)=>btn('pt',c,i+'-'+j,'',`aria-pressed="${!!G.got[i+'-'+j]}"`)).join('')}</div></div>`).join('')}
     ${btn('next',G.round>=G.total?'Voir le classement':'Question suivante','','go next')}${s.logo?'':`<p style="font-size:14px">Extrait fourni par ${G.hit.by}</p>`}`;
   }else{
     left=(s?.logo&&st!=='ready'&&st!=='load'?logoCard(s.logo,G.frame):`${eq(st==='play')}<div class="deck">${disc(st==='play',G.buzz!=null?G.players[G.buzz].c:undefined)}${arm(st==='play')}</div>`)+`<div class="bar"><i id="bar" style="width:${st==='over'?0:Math.max(0,100-elapsed()/limit()*100)}%"></i></div>`;
     const opts=G.help&&G.opts&&st!=='load'?`<div class="opts">${G.opts.map((o,i)=>btn('pick',o.logo?`<b>${esc(o.title)}</b>`:`${esc(o.title)}, <b>${esc(o.artist)}</b>`,i,G.bad.includes(i)?'no':'',G.bad.includes(i)?'disabled':'')).join('')}</div>`:'';
-    const buzz=`<div class="buzz ${G.players.length>4?'many':''}">${G.players.map((t,i)=>btn('buzz',`${mon(t.av,G.out.includes(i)?'sad':st==='play'?'sing':'',G.out.includes(i)?'':st==='play'?'dance':'breath',i)}<span>${esc(t.n)}<small>${t.s} pt${t.s>1?'s':''}${t.k>1?', '+t.k+" d'affilée":''}</small></span>`,i,'',`style="--c:${t.c}" ${G.out.includes(i)?'disabled':''}`)).join('')}</div>`;
+    const buzz=`<div class="buzz ${G.players.length>4?'many':''}">${G.players.map((t,i)=>btn('buzz',`${mon(t.av,G.out.includes(i)?'sad':st==='play'?'sing':'',G.out.includes(i)?'':st==='play'?'dance':'breath',i)}<span>${esc(t.n)}<small>${G.out.includes(i)?'Attend la suivante':`${t.s} pt${t.s>1?'s':''}${t.k>1?', '+t.k+" d'affilée":''}`}</small></span>`,i,'',`style="--c:${t.c}" ${G.out.includes(i)?'disabled':''}`)).join('')}</div>`;
     const cl=st==='load'?[]:given(),more=st!=='load'&&cl.length<clues(s).length;
     const hints=(cl.length?`<div class="hints" role="status">${cl.map(c=>`<p>${esc(c)}</p>`).join('')}</div>`:'')+(isFilm(s||{})?'<p><b>À trouver : le titre, l’artiste et le film.</b></p>':'');
     const ask=more?btn('hint',cl.length?'Encore un indice':'Un indice','','clue'):'';
     const help=!G.help&&cfg.level==='moyen'?btn('help','Afficher 4 propositions'):'';
     right=st==='load'?`<h1 class="pop">On cherche le disque…</h1>`
-     :st==='ready'?`<h1 class="pop">${elapsed()>0?'En pause':'Prêts ?'}</h1><p class="big sub">${esc(s.theme)}</p><div class="crew">${G.players.slice(0,5).map((t,i)=>mon(t.av,'','breath',i)).join('')}</div>${btn('play',elapsed()>0?'Reprendre':s.logo?'Voir le logo':'Lancer la musique','','go')}`
-     :st==='play'?`<h1 class="pop">${G.say?esc(G.say):s.logo?'Quelle marque ?':'Qui buzze ?'}</h1>${hints}${opts}${buzz}${ask}${help}`
+     :st==='ready'?`<h1 class="pop">${elapsed()>0?'En pause':'Prêts ?'}</h1><p class="big sub">${esc(s.theme)}</p>${G.round===1&&elapsed()===0?RULES:`<div class="crew">${G.players.slice(0,5).map((t,i)=>mon(t.av,'','breath',i)).join('')}</div>`}${btn('play',elapsed()>0?'Reprendre':s.logo?'Voir le logo':'Lancer la musique','','go')}`
+     :st==='play'?`<h1 class="pop">${G.say?esc(G.say):s.logo?'Quelle marque ?':'Levez la main !'}</h1>${hints}${opts}${buzz}${ask}${help}`
      :st==='who'?`<h1 class="pop">Qui répond ?</h1><p class="sub">${esc(G.opts[G.pick].title)}${s.logo?'':', '+esc(G.opts[G.pick].artist)}</p>${buzz}${btn('cancel','Annuler')}`
-     :st==='buzz'?`<div class="solo">${mon(G.players[G.buzz].av,'sing','jump')}</div><h1 class="pop">${esc(G.players[G.buzz].n)}, à toi !</h1>${hints}${opts}${btn('show','Voir la réponse','','go')}${btn('wrong','Raté, on reprend')}`
+     :st==='buzz'?`<div class="up"><div class="solo">${mon(G.players[G.buzz].av,'sing','jump')}</div>${G.peek?'':`<div id="count" style="--c:${G.players[G.buzz].c};--p:${left5()/HAND*100}%" role="timer"><b>${Math.ceil(left5()/1000)}</b></div>`}</div><h1 class="pop">${esc(G.players[G.buzz].n)}, à toi !</h1>${G.peek?`<div class="hints"><p>Pour l’arbitre : ${esc(s.title)}${s.logo?'':', '+esc(s.artist)}${isFilm(s)?', '+esc(s.note):''}</p></div>${btn('good','Bonne réponse','','go')}${btn('wrong','Mauvaise réponse, on reprend')}`:`${hints}${opts}${btn('peek','Réponse donnée : vérifier','','go')}`}`
      :`<h1 class="pop">Temps écoulé</h1>${hints}${opts}${buzz}${ask}${help}${btn('show','Voir la réponse','','go')}${btn('play',s.logo?'Encore une minute':'Réécouter')}`;
   }
   app.innerHTML=`<div class="game t-${st} ${s?.logo?'islogo':''}">${head}<div class="two"><div class="stage">${left}</div><div class="side">${right}</div></div></div>`;

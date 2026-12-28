@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="fr"><head><meta charset="utf-8"><title>Zikoreilles, écran télé</title>
+<!-- Page affichée par la télé (récepteur Google Cast). Le téléphone envoie l'état du jeu, jamais la réponse avant la révélation. -->
+<style>
+@import url("https://fonts.googleapis.com/css2?family=Lilita+One&display=swap");
+*{box-sizing:border-box;margin:0}html,body{height:100%;overflow:hidden}
+body{font:800 3.2vh/1.25 "Trebuchet MS",Roboto,sans-serif;color:#23131c;background:#ffc928}
+cast-media-player{position:fixed;inset:0;z-index:0;opacity:0}
+#tv{position:fixed;inset:0;z-index:2;background:var(--bg,#ffc928);display:flex;flex-direction:column;padding:4vh 4vw;gap:2vh}
+#tv:before{content:"";position:absolute;inset:-60%;z-index:-1;background:repeating-conic-gradient(rgba(255,255,255,.22) 0 9deg,transparent 9deg 18deg)}
+#bar{display:flex;gap:1.2vw;align-items:stretch}#bar .q{flex:none;align-self:center;padding-right:1vw;font-size:3vh}
+.pl{flex:1 1 0;min-width:0;display:flex;align-items:center;gap:.7vw;background:var(--c);color:#fff;border:.5vh solid #23131c;border-radius:2.4vh;padding:.8vh 1vw;text-shadow:0 .3vh 0 #23131c}
+.pl svg{width:8vh;height:8vh;flex:none}.pl span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.pl b{font:400 6vh/1 "Lilita One",Impact,sans-serif}
+.pl.top{box-shadow:0 0 0 .7vh #fff}.pl.on{transform:scale(1.06)}.pl.out{opacity:.45}.many .pl svg{display:none}
+#main{flex:1;min-height:0;display:flex;align-items:center;justify-content:center;gap:5vw}
+.left{flex:none;height:52vh;width:52vh;display:grid;place-items:center}.left>*{max-width:100%;max-height:100%;width:100%}
+.left img{border:.8vh solid #23131c;border-radius:4vh;aspect-ratio:1;object-fit:cover}
+.right{flex:0 1 46vw;min-width:0;display:grid;gap:2.2vh}.solo .right{text-align:center;flex-basis:80vw;justify-items:center}
+h1{font:400 11vh/1.02 "Lilita One",Impact,sans-serif;color:#fff;-webkit-text-stroke:.45vh #23131c;paint-order:stroke fill;text-shadow:0 .9vh 0 #23131c;overflow-wrap:anywhere}
+h1.long{font-size:7.5vh}h2{font-size:5vh;line-height:1.15}
+.hints p{background:#23131c;color:#ffc928;border-radius:2vh;padding:1.4vh 1.6vw;margin-bottom:1.2vh;font-size:4.4vh;text-align:center}
+.opts{display:grid;gap:1.2vh}.opts p{background:#fff8e4;border:.4vh solid #23131c;border-radius:2vh;padding:1.1vh 1.4vw;font-size:3.6vh}.opts .no{opacity:.35;text-decoration:line-through}
+.time{height:3.4vh;border:.5vh solid #23131c;border-radius:9vh;background:#fff8e4;overflow:hidden}.time i{display:block;height:100%;background:#d9203c}
+.disc.spin{animation:s 3s linear infinite}@keyframes s{to{transform:rotate(1turn)}}
+.logocard{border:.8vh solid #23131c;border-radius:4vh;aspect-ratio:1;display:grid;place-items:center;padding:3vh}.logocard svg{width:100%;height:100%}
+.count{font:400 34vh/1 "Lilita One",Impact,sans-serif;width:50vh;height:50vh;border-radius:50%;border:1vh solid #23131c;background:conic-gradient(var(--c) var(--p),#fff8e4 0);display:grid;place-items:center}
+.crew{display:flex;gap:2vw;justify-content:center}.crew svg{width:22vh}
+.row{display:flex;align-items:flex-end;justify-content:center;gap:2vw}.row div{text-align:center;font-size:4.4vh}.row svg{width:24vh}
+</style></head><body>
+<cast-media-player></cast-media-player><div id="tv"><div id="bar"></div><div id="main"></div></div>
+<script src="https://www.gstatic.com/cast/sdk/libs/caf_receiver/v3/cast_receiver_framework.js"></script>
+<script>
+const $=i=>document.getElementById(i),esc=t=>String(t??'').replace(/[&<>"]/g,c=>'&#'+c.charCodeAt(0)+';');
+let S={st:'home',players:[]},at=0;
+const T=t=>`<h1 class="${t.length>18?'long':''}">${esc(t)}</h1>`;
+function paint(d){S=d;at=performance.now();document.body.style.setProperty('--bg',d.bg||'#ffc928');
+  const P=d.players||[],mx=Math.max(0,...P.map(p=>p.s));
+  $('bar').className=P.length>5?'many':'';$('bar').style.display=d.st==='home'?'none':'';
+  $('bar').innerHTML=(d.total?`<span class="q">${d.round}/${d.total}</span>`:'')+P.map((p,i)=>`<div class="pl ${mx&&p.s===mx?'top':''} ${i===d.buzz?'on':''} ${p.out?'out':''}" style="--c:${p.c}">${p.m}<span>${esc(p.n)}</span><b>${p.s}</b></div>`).join('');
+  const hints=d.hints?.length?`<div class="hints">${d.hints.map(h=>`<p>${esc(h)}</p>`).join('')}</div>`:'',opts=d.opts?`<div class="opts">${d.opts.map(o=>`<p class="${o.no?'no':''}">${esc(o.t)}</p>`).join('')}</div>`:'';
+  const time='<div class="time"><i id="time"></i></div>';let solo=false,h;
+  if(d.st==='buzz')h=`<div class="left"><div class="count" id="count" style="--c:${P[d.buzz].c}"></div></div><div class="right">${T(P[d.buzz].n+', à toi !')}${hints}${opts}</div>`;
+  else if(d.st==='show')h=`<div class="left">${d.art}</div><div class="right">${d.say?`<h2>${esc(d.say)}</h2>`:''}${T(d.title)}<h2>${esc(d.sub)}</h2></div>`;
+  else if(d.art&&d.st!=='home')h=`<div class="left">${d.art}</div><div class="right">${T(d.h1)}${d.sub?`<h2>${esc(d.sub)}</h2>`:''}${hints}${opts}${time}</div>`;
+  else{solo=true;h=`<div class="right">${T(d.h1||'Zikoreilles')}${d.sub?`<h2>${esc(d.sub)}</h2>`:''}<div class="row">${(d.crew||[]).map(c=>`<div>${c.m}<br>${esc(c.n)}</div>`).join('')}</div></div>`}
+  $('main').className=solo?'solo':'';$('main').innerHTML=h;beat()}
+function beat(){const el=(performance.now()-at)/1000,c=$('count'),t=$('time');
+  if(c){const l=S.peek?0:Math.max(0,S.left-el);c.style.setProperty('--p',l/S.hand*100+'%');c.textContent=S.peek?'?':Math.ceil(l)}
+  if(t)t.style.width=Math.max(0,100-(S.el+(S.st==='play'?el:0))/S.limit*100)+'%'}
+setInterval(beat,100);paint(S);
+if(window.cast?.framework){const x=cast.framework.CastReceiverContext.getInstance();
+  x.addCustomMessageListener('urn:x-cast:zikoreilles',e=>paint(e.data));
+  const o=new cast.framework.CastReceiverOptions();o.disableIdleTimeout=true;x.start(o)}
+</script></body></html>
