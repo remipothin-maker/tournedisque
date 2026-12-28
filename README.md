@@ -1,6 +1,6 @@
 # Tournedisque
 
-Le blind test de la famille : équipes, buzzers, 8 thèmes, 3 niveaux de difficulté.
+Le blind test de la famille : de 1 à 10 joueurs, buzzers, 8 thèmes, 3 niveaux de difficulté.
 Les extraits viennent de Deezer, ou d'iTunes en secours. Il faut une connexion internet.
 
 - `index.html` : toute l'appli, y compris la liste des chansons (`RAW`)
