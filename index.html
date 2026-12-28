@@ -56,11 +56,12 @@ details{background:var(--pap);border-radius:16px;padding:14px 18px}summary{font-
 .tele{display:flex;align-items:center;justify-content:center;gap:10px;width:100%}.top .row{flex-wrap:nowrap;align-items:center}.top .tele{width:auto;padding:6px 12px;min-height:44px}.tele.live{background:var(--ink);color:#ffc928}
 .hints{display:grid;gap:6px;background:var(--ink);color:#ffc928;border-radius:16px;padding:12px 14px}.hints p{font-size:19px;font-weight:800;overflow-wrap:anywhere}.clue{background:#ffc928}
 .logocard{width:min(80vw,34vh,480px);aspect-ratio:1;margin:auto;border:4px solid #23131c;border-radius:26px;box-shadow:0 9px 0 #23131c;padding:18px;display:grid;overflow:hidden}.logocard svg{width:100%;height:100%;max-height:100%}
-@media(max-width:819px){.game.islogo .stage{display:block}.t-buzz.islogo .up .solo,.t-buzz.islogo .bar{display:none}.logocard{width:min(56vw,26vh);padding:12px}}
+@media(max-width:819px){.game.islogo .stage{display:block}.t-buzz.islogo .up .solo,.t-buzz.islogo .clock{display:none}.logocard{width:min(56vw,26vh);padding:12px}}
 @media(min-width:820px){.logocard{width:min(36vw,54vh)}}
 .rules{list-style:none;margin:0;padding:14px;display:grid;gap:12px;text-align:left;background:var(--pap);border:3px solid #23131c;border-radius:18px}details .rules{border:0;padding:0}.rules li{display:flex;gap:14px;align-items:center}.rules i{flex:none;width:52px;height:52px;display:grid;place-items:center;font-style:normal}.rules .n{background:#ffc928;border:3px solid #23131c;border-radius:50%;font:400 30px/1 "Lilita One",Impact,sans-serif}.rules .x{background:var(--red);color:#fff}
 .up{display:flex;justify-content:center;align-items:center;gap:20px}.up .solo .mon{margin:0;width:min(34vw,20vh,190px)}
 #count{width:min(34vw,20vh,190px);aspect-ratio:1;border-radius:50%;border:4px solid #23131c;background:conic-gradient(var(--c) var(--p),#fff8e4 0);display:grid;place-items:center}#count b{width:68%;aspect-ratio:1;border-radius:50%;background:#fff8e4;border:4px solid #23131c;display:grid;place-items:center;font:400 clamp(44px,10vh,92px)/1 "Lilita One",Impact,sans-serif}
+.clock{display:flex;align-items:center;gap:10px;width:100%;margin-top:14px}.clock .bar{flex:1;min-width:0;margin-top:0}#left{flex:none;min-width:2.1em;padding:4px 8px;text-align:center;font:400 clamp(34px,6vh,64px)/1 "Lilita One",Impact,sans-serif;font-variant-numeric:tabular-nums;background:#fff8e4;border:3px solid #23131c;border-radius:16px}#left.low{background:var(--red);color:#fff}
 /* Ambiance */
 body{transition:background-color .6s}
 body::before{content:"";position:fixed;z-index:-1;left:50%;top:38%;width:240vmax;height:240vmax;margin:-120vmax;background:repeating-conic-gradient(#fff3 0 10deg,#fff0 10deg 20deg);animation:s 90s linear infinite}
@@ -279,11 +280,13 @@ const FILM='Films et séries',isFilm=s=>s.theme===FILM;
 const mask=t=>t.split(' ').map(w=>w.replace(/[\p{L}\p{N}]/gu,(c,i)=>i&&/[\p{L}\p{N}]/u.test(w[0])?'_':c).split('').join('\u2009')).join('\u2003');
 const clues=s=>s.logo?['Domaine : '+s.artist,'Pays d’origine : '+s.logo.country,'Marque : '+mask(s.title)]:[isFilm(s)?'':s.year&&'Sorti en '+s.year,(s.film?'Film : ':'Artiste : ')+mask(s.artist),isFilm(s)&&s.note?'Film : '+mask(s.note):'','Titre : '+mask(s.title)].filter(Boolean);
 const given=()=>clues(G.song).slice(0,G.hint);
+// Secondes d'écoute restantes, affichées à côté de la barre
+const secs=()=>Math.max(0,Math.ceil(limit()-elapsed()));
 const due=()=>LV[cfg.level].h.filter(x=>elapsed()+.5>=x).length>G.hint&&G.hint<clues(G.song).length;
 function tick(){const b=document.getElementById('bar');if(!G)return;if(G.st==='buzz')return hand();
   if(G.st==='play'&&elapsed()<limit()&&audio.ended&&audio.currentTime>3){G.base+=audio.currentTime;audio.currentTime=0;while(due())A.hint(1);play();draw()}
   else if(G.st==='play'&&(elapsed()>=limit()||audio.ended)){audio.pause();G.st='over';G.say='';SFX.over();draw()}
-  else if(b&&G.st!=='over'){b.style.width=Math.max(0,100-elapsed()/limit()*100)+'%';document.body.classList.toggle('hot',G.st==='play'&&limit()-elapsed()<5);
+  else if(b&&G.st!=='over'){b.style.width=Math.max(0,100-elapsed()/limit()*100)+'%';const l=document.getElementById('left'),n=''+secs();if(l&&l.textContent!==n){l.textContent=n;l.className=n<=10?'low':''}document.body.classList.toggle('hot',G.st==='play'&&limit()-elapsed()<5);
     if(G.st==='play'&&G.song.logo&&G.frame<2){const f=Math.min(2,frame0()+Math.floor(elapsed()/limit()*3));if(f>G.frame){G.frame=f;tvLogo();draw()}}
     // Sur la télé, les indices automatiques attendent que l'extrait reparte (30 s) : aucune coupure en plus
     if(G.st==='play'&&(!tv.on||RECEIVER||G.song.logo)&&due())A.hint(1),draw()}}
@@ -435,7 +438,7 @@ function render(){
     ${G.players.map((t,i)=>`<div class="score" style="--c:${t.c}"><b><span class="face">${mon(t.av,G.got[i+'-0']||G.got[i+'-1']?'win':'')}</span><span>${esc(t.n)}</span>${fire(t)}<span>${t.s}</span></b><div class="chips">${cats.map((c,j)=>btn('pt',c,i+'-'+j,'',`aria-pressed="${!!G.got[i+'-'+j]}"`)).join('')}</div></div>`).join('')}
     ${btn('next',G.round>=G.total?'Voir le classement':'Question suivante','','go next')}${s.logo?'':`<p style="font-size:14px">Extrait fourni par ${G.hit.by}</p>`}`;
   }else{
-    left=(s?.logo&&st!=='ready'&&st!=='load'?logoCard(s.logo,G.frame):`${eq(st==='play')}<div class="deck">${disc(st==='play',G.buzz!=null?G.players[G.buzz].c:undefined)}${arm(st==='play')}</div>`)+`<div class="bar"><i id="bar" style="width:${st==='over'?0:Math.max(0,100-elapsed()/limit()*100)}%"></i></div>`;
+    left=(s?.logo&&st!=='ready'&&st!=='load'?logoCard(s.logo,G.frame):`${eq(st==='play')}<div class="deck">${disc(st==='play',G.buzz!=null?G.players[G.buzz].c:undefined)}${arm(st==='play')}</div>`)+`<div class="clock"><div class="bar"><i id="bar" style="width:${st==='over'?0:Math.max(0,100-elapsed()/limit()*100)}%"></i></div><p id="left" class="${secs()<=10?'low':''}" role="timer" aria-label="Secondes restantes">${st==='over'?0:secs()}</p></div>`;
     const opts=G.help&&G.opts&&st!=='load'?`<div class="opts">${G.opts.map((o,i)=>btn('pick',o.logo?`<b>${esc(o.title)}</b>`:`${esc(o.title)}, <b>${esc(o.artist)}</b>`,i,G.bad.includes(i)?'no':'',G.bad.includes(i)?'disabled':'')).join('')}</div>`:'';
     const buzz=`<div class="buzz ${G.players.length>4?'many':''}">${G.players.map((t,i)=>btn('buzz',`${mon(t.av,G.out.includes(i)?'sad':st==='play'?'sing':'',G.out.includes(i)?'':st==='play'?'dance':'breath',i)}<span>${esc(t.n)}<small>${G.out.includes(i)?'Attend la suivante':`${t.s} pt${t.s>1?'s':''}${t.k>1?', '+t.k+" d'affilée":''}`}</small></span>`,i,'',`style="--c:${t.c}" ${G.out.includes(i)?'disabled':''}`)).join('')}</div>`;
     const cl=st==='load'?[]:given(),more=st!=='load'&&cl.length<clues(s).length;
