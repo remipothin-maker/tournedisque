@@ -1,6 +1,6 @@
 // Réseau d'abord, copie locale en secours : une mise à jour arrive dès l'ouverture suivante.
 // Seuls les fichiers de l'appli sont gardés, jamais la musique.
-const CACHE = 'zikoreilles-2';
+const CACHE = 'kamehamezik-1';
 const FILES = ['./', 'songs.js', 'logos.js', 'manifest.webmanifest', 'icons/icon-192.png', 'icons/icon-512.png'];
 self.addEventListener('install', e => {
   self.skipWaiting();
@@ -8,7 +8,7 @@ self.addEventListener('install', e => {
 });
 self.addEventListener('activate', e => e.waitUntil(
   caches.keys()
-    .then(ks => Promise.all(ks.filter(k => /^(tournedisque|zikoreilles)-/.test(k) && k !== CACHE).map(k => caches.delete(k))))
+    .then(ks => Promise.all(ks.filter(k => /^(tournedisque|zikoreilles|kamehamezik)-/.test(k) && k !== CACHE).map(k => caches.delete(k))))
     .then(() => self.clients.claim())));
 self.addEventListener('fetch', e => {
   if (e.request.method !== 'GET' || new URL(e.request.url).origin !== location.origin) return;
