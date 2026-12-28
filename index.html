@@ -3,6 +3,9 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#ffc928"><meta name="mobile-web-app-capable" content="yes">
 <title>Tournedisque</title>
+<meta name="description" content="Le blind test de la famille : équipes, buzzers, 8 thèmes et 3 niveaux de difficulté.">
+<meta property="og:title" content="Tournedisque"><meta property="og:description" content="Le blind test de la famille">
+<link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icons/icon-192.png"><link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Lilita+One&family=Nunito:wght@600;800&display=swap">
 <style>
 :root{color-scheme:light;--bg:#ffc928;--ink:#23131c;--red:#d9203c;--pap:#fff8e4}
@@ -302,5 +305,6 @@ function draw(){
   app.innerHTML=`<div class="game">${head}<div class="two"><div class="stage">${left}</div><div class="side">${right}</div></div></div>`;
 }
 draw();
+if(location.protocol==='https:'||location.hostname==='localhost')navigator.serviceWorker?.register('sw.js').catch(()=>{});
 }
 </script></body></html>

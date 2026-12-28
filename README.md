@@ -1,1 +1,12 @@
-# application-de-blind-test-familial
+# Tournedisque
+
+Le blind test de la famille : équipes, buzzers, 8 thèmes, 3 niveaux de difficulté.
+Les extraits viennent de Deezer, ou d'iTunes en secours. Il faut une connexion internet.
+
+- `index.html` : toute l'appli, y compris la liste des chansons (`RAW`)
+- `manifest.webmanifest`, `sw.js`, `icons/` : installation sur l'écran d'accueil
+
+## Mise en ligne
+
+Dans Settings > Pages, choisir « Deploy from a branch », puis `main` et `/ (root)`.
+Chaque push sur `main` met ensuite le site à jour.
