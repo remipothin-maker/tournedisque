@@ -2,9 +2,9 @@
 <html lang="fr"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#ffc928"><meta name="mobile-web-app-capable" content="yes">
-<title>Kaméhamézik</title>
+<title>Kaméhamusik</title>
 <meta name="description" content="Le blind test de la famille : de 1 à 10 joueurs, buzzers, 11 thèmes et 3 niveaux de difficulté.">
-<meta property="og:title" content="Kaméhamézik"><meta property="og:description" content="Le blind test de la famille">
+<meta property="og:title" content="Kaméhamusik"><meta property="og:description" content="Le blind test de la famille">
 <link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icons/kamehamezik-192.png"><link rel="apple-touch-icon" href="icons/kamehamezik-180.png">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Lilita+One&family=Nunito:wght@600;800&display=swap">
 <style>
@@ -182,7 +182,7 @@ const tv={ok:false,on:false,name:'',loaded:false,want:false,t:0,job:0,view:'',ms
 // Identifiant donné par Google pour notre écran télé (ecran-tele.html). Vide : lecteur standard de Google.
 const RECEIVER='';
 // Envoie l'état du jeu à notre écran télé ; la réponse n'y figure qu'à la révélation
-function tvState(){if(!RECEIVER||!tv.on)return;let d={st:'home',h1:'Kaméhamézik',crew:cfg.av.slice(0,6).map((a,i)=>({m:mon(a,'sing'),n:cfg.players[i]}))};
+function tvState(){if(!RECEIVER||!tv.on)return;let d={st:'home',h1:'Kaméhamusik',crew:cfg.av.slice(0,6).map((a,i)=>({m:mon(a,'sing'),n:cfg.players[i]}))};
   if(G){const s=G.song,st=G.quit?'pause':G.st,big=G.st==='end'||G.st==='race',r=[...G.players].sort((a,b)=>b.s-a.s),film=s&&isFilm(s);
     d={st,round:G.round,total:G.total,bg:s&&G.st!=='end'?BGS[s.theme]:'',buzz:G.buzz,peek:G.peek,hand:HAND/1000,left:left5()/1000,el:elapsed(),limit:limit(),
       players:G.players.map((p,i)=>({n:p.n,s:p.s,c:p.c,m:mon(p.av),out:st!=='show'&&!big&&G.out.includes(i)}))};
@@ -383,7 +383,7 @@ const logoCard=(l,f)=>{let[x,y,w,q]=(f==='r'?'0 0 24 24':l.zone).split(' ').map(
   x+=w*(1-k)/2;y+=q*(1-k)/2;w*=k;q*=k;const p=f==='r'||f===2?Math.min(.8,w/20):0;
   return`<div class="logocard" style="background:${lum>.68?'#23131c':'#fff'}"><svg viewBox="${x-p} ${y-p} ${w+2*p} ${q+2*p}" role="img" aria-label="${f==='r'?'Logo':'Logo mystère'}"><clipPath id="lz"><rect x="${x-p/4}" y="${y-p/4}" width="${w+p/2}" height="${q+p/2}"/></clipPath><path clip-path="url(#lz)" fill="#${l.color}" d="${l.path}"/></svg></div>`};
 const BGS={'Logos de marques':'#ffc928','2010 à 2025':'#4fd0c4','Jeunes':'#ff8a75','Nouveautés 2026':'#7fd4ff','Musique de La Réunion':'#5fd38a','Années 2000':'#ff9fc4','Années 90':'#b9e34b','Années 80':'#c9a5ff','Chanson française':'#8cc9ff','Dessins animés':'#ffa95e','Films et séries':'#ffc928'};
-const logo=`<h1 class="logo" aria-label="Kaméhamézik">${[...'Kaméhamézik'].map((l,i)=>`<span aria-hidden="true" style="--i:${i}">${l}</span>`).join('')}</h1>`;
+const logo=`<h1 class="logo" aria-label="Kaméhamusik">${[...'Kaméhamusik'].map((l,i)=>`<span aria-hidden="true" style="--i:${i}">${l}</span>`).join('')}</h1>`;
 const eq=on=>`<div class="eq ${on?'on':''}" aria-hidden="true">${[...Array(13)].map((_,i)=>`<i style="--i:${i*i%7};--k:${SK[i%9]}"></i>`).join('')}</div>`;
 const arm=on=>`<svg class="arm ${on?'on':''}" viewBox="0 0 100 170" aria-hidden="true"><path d="M72 24V100L38 142" fill="none" stroke="#23131c" stroke-width="13" stroke-linejoin="round"/><path d="M72 24V100L38 142" fill="none" stroke="#e9e4ea" stroke-width="6" stroke-linejoin="round"/><path d="M44 126 22 152 34 162 56 138Z" fill="#d9203c" ${O}/><circle cx="72" cy="24" r="18" fill="#ffc928" ${O}/></svg>`;
 const fire=t=>t.k>1?`<span class="fire">${t.k} d'affilée !</span>`:'';
