@@ -1,6 +1,6 @@
 // Réseau d'abord, copie locale en secours : une mise à jour arrive dès l'ouverture suivante.
 // Seuls les fichiers de l'appli sont gardés, jamais la musique.
-const CACHE = 'kamehamezik-4';
+const CACHE = 'kamehamezik-5';
 const FILES = ['./', 'songs.js', 'logos.js', 'manifest.webmanifest', 'icons/kamehamezik-192.png', 'icons/kamehamezik-512.png'];
 self.addEventListener('install', e => {
   self.skipWaiting();

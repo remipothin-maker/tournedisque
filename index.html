@@ -312,7 +312,8 @@ const A={
   good(){const i=G.buzz,p=G.players[i];G.win=i;p.k++;G.say=any(YES);A.pt(i+'-0');A.show();SFX.win();clap();party(90,p.c);boom(p,G.say)},
   wrong(t){miss(G.buzz,t);G.out.push(G.buzz);G.buzz=null;if(G.out.length===G.players.length)A.show();else resume()},
   help(){G.help=true},
-  hint(){if(G.hint<clues(G.song).length){G.hint++;SFX.pt();if(tv.on&&G.st==='play'&&!G.song.logo)play()}},
+  // Pas de rechargement sur la télé : il couperait le son. L'indice y apparaît à la prochaine reprise du morceau.
+  hint(){if(G.hint<clues(G.song).length){G.hint++;SFX.pt()}},
   show(){G.st='show';if(audio.ended)audio.currentTime=0;play();},
   pt(v){const t=G.players[+v.split('-')[0]];G.got[v]=!G.got[v];t.s+=G.got[v]?1:-1;if(G.got[v]&&G.st==='show'){const i=+v.split('-')[0];if(G.win!==i&&!G.yay.includes(i)){G.yay.push(i);SFX.win();clap();party(60,t.c);boom(t,any(YES))}else SFX.pt()}},
   gage(){let g;do g=any(GAGES);while(g===G.gage);G.gage=g;SFX.go()},
