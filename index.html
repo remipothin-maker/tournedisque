@@ -301,6 +301,7 @@ const A={
   av(v){let n=cfg.av[v];do n=(n+1)%COL.length;while(cfg.av.includes(n)&&n!==cfg.av[v]);cfg.av[v]=n},
   theme:v=>{cfg.themes=cfg.themes.includes(v)?cfg.themes.filter(x=>x!==v):[...cfg.themes,v]},
   level:v=>{cfg.level=v},rounds:v=>{cfg.rounds=+v},
+  mute(){cfg.mute=!cfg.mute},
   start,retry:load,
   play(){if(G.st==='over'){audio.currentTime=0;G.base=0}G.st='play';play()},
   buzz(v){audio.pause();G.buzz=+v;if(G.pick!=null)judge();else{G.st='buzz';G.peek=false;G.up=performance.now();tvImage('tv/buzz-'+G.players[+v].av+'.png');SFX.buzz(+v);navigator.vibrate?.(60)}},
@@ -333,6 +334,18 @@ app.onclick=e=>{const b=e.target.closest('button[data-a]');if(!b)return;A[b.data
   if(b.id)document.getElementById(b.id)?.focus({preventScroll:true})};
 app.oninput=e=>{const i=e.target;if(i.dataset.t)cfg.players[+i.dataset.t]=i.value;if(i.id==='mine'){cfg.mine=i.value;const n=mine().length;document.getElementById('cnt').textContent=n+' chanson'+(n>1?'s':'')+' reconnue'+(n>1?'s':'')}store.set('cfg',cfg);if(i.id==='mine')avail()};
 app.onchange=e=>{if(e.target.id==='mine')draw()};
+
+// ---- Musique d'attente des réglages : extrait officiel, demandé à Deezer puis à iTunes à chaque visite
+const amb=new Audio();amb.loop=true;amb.volume=.4;let ambJob=null;
+const ambOn=()=>!G&&!cfg.mute&&!document.hidden;
+const ambFind=()=>ambJob||(ambJob=(async()=>{
+  for(const f of[async()=>(await jsonp('https://api.deezer.com/track/2425992925?output=jsonp&callback=')).preview,async()=>(await jsonp('https://itunes.apple.com/lookup?id=1563710630&country=FR&callback=')).results[0].previewUrl])
+    try{const u=await f();if(u){amb.src=u;return true}}catch{}
+  ambJob=null;return false})());
+// Le navigateur n'autorise le son qu'après un premier appui : on réessaie à chaque appui
+async function ambient(){if(!ambOn()){amb.pause();return}if(!amb.paused)return;if(await ambFind()&&ambOn())amb.play().catch(()=>{})}
+amb.onerror=()=>{ambJob=null};
+document.addEventListener('click',()=>ambient());document.addEventListener('visibilitychange',ambient);
 
 // ---- Affichage
 const disc=(sp,c='#d9203c')=>`<svg class="disc ${sp?'spin':''}" viewBox="0 0 200 200" aria-hidden="true"><circle cx="100" cy="100" r="98" fill="#23131c"/>${[88,78,68,58,48].map(r=>`<circle cx="100" cy="100" r="${r}" fill="none" stroke="#49333f" stroke-width="1.5"/>`).join('')}<path d="M100 100 40 22A98 98 0 0 1 78 5ZM100 100 160 178A98 98 0 0 1 122 195Z" fill="#fff" opacity=".16"/><circle cx="100" cy="100" r="36" fill="${c}"/><path d="M92 82v26a8 6 0 1 0 5 5V91l16-4v16a8 6 0 1 0 5 5V76Z" fill="#fff8e4"/><circle cx="100" cy="100" r="3" fill="#ffc928"/></svg>`;
@@ -378,7 +391,7 @@ const avail=()=>{const n=pool().length,b=document.getElementById('b-start-');if(
   const s=document.getElementById('few');if(s)s.textContent=n&&n<cfg.rounds?`Il y a ${n} question${n>1?'s':''} avec ces réglages : la partie sera plus courte.`:''};
 function setup(){
   const open=document.querySelector('#own')?.open,openH=document.querySelector('#how')?.open;
-  app.innerHTML=`<div class="stack setup"><header class="hero wide"><div>${logo}<p class="sub">Le blind test de la famille</p></div><div class="crew">${[...cfg.av,...CAST].filter((x,i,a)=>a.indexOf(x)===i).slice(0,5).map((a,i)=>mon(a,i%2?'sing':'','dance',i)).join('')}</div></header>
+  app.innerHTML=`<div class="stack setup"><header class="hero wide"><div>${logo}<p class="sub">Le blind test de la famille</p></div><div class="crew">${[...cfg.av,...CAST].filter((x,i,a)=>a.indexOf(x)===i).slice(0,5).map((a,i)=>mon(a,i%2?'sing':'','dance',i)).join('')}</div>${btn('mute',cfg.mute?'Remettre la musique':'Couper la musique','','plain')}</header>
   <section><h2>Les joueurs</h2><p style="margin:-6px 0 12px">Touche un personnage pour en changer.</p><div class="players">${cfg.players.map((t,i)=>`<div class="team" style="--c:${SK[cfg.av[i]]}">${btn('av',mon(cfg.av[i]),i,'face',`aria-label="Changer le personnage du joueur ${i+1}"`)}<input id="t${i}" data-t="${i}" value="${esc(t)}" maxlength="22" aria-label="Nom du joueur ${i+1}">${cfg.players.length>1?btn('drop','×',i,'',`aria-label="Retirer le joueur ${i+1}"`):''}</div>`).join('')}${cfg.players.length<10?btn('team','Ajouter un joueur'):''}</div></section>
   <section><h2>La difficulté</h2><div class="grid">${Object.entries(LV).map(([k,l])=>btn('level',`${l.n}<small>${l.d}</small>`,k,'pick',`aria-pressed="${cfg.level===k}"`)).join('')}</div>
   <h2 style="margin-top:24px">Nombre de questions</h2><div class="row">${[5,10,15,20].map(n=>btn('rounds',n,n,'pick',`aria-pressed="${cfg.rounds===n}"`)).join('')}</div></section>
@@ -389,7 +402,7 @@ function setup(){
   <details id="own" ${open?'open':''}><summary>Ajouter nos chansons</summary><p>Une par ligne, sous la forme : Artiste - Titre. Elles créent le thème « ${MINE} ».</p><textarea id="mine" aria-label="Nos chansons" placeholder="Stromae - Santé">${esc(cfg.mine)}</textarea><p id="cnt">${mine().length} chanson${mine().length>1?'s':''} reconnue${mine().length>1?'s':''}</p></details></div>`;avail()}
 let last='';
 function draw(){
-  const now=G?G.round+G.st+G.buzz+!!G.quit:'home';render();tvState();
+  const now=G?G.round+G.st+G.buzz+!!G.quit:'home';render();tvState();ambient();
   document.body.classList.remove('hot');document.body.style.backgroundColor=G&&G.song&&G.st!=='end'?BGS[G.song.theme]||'#ffc928':'#ffc928';
   if(now!==last&&G?.st!=='show')document.getElementById('boom').className='';
   if(now!==last)app.querySelector('.side,.podium')?.classList.add('in');last=now}
