@@ -53,6 +53,7 @@ details{background:var(--pap);border-radius:16px;padding:14px 18px}summary{font-
 .err{background:var(--ink);color:#fff;border-radius:14px;padding:14px}
 @media(min-width:820px){.setup{grid-template-columns:1fr 1fr}.setup>.wide{grid-column:1/-1}.game .two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);gap:4vw;align-items:center;min-height:72vh}.stage .disc,.cover{width:min(38vw,56vh)}}
 @media(max-width:819px){.two{display:grid;gap:18px}}
+.tele{display:flex;align-items:center;justify-content:center;gap:10px;width:100%}.top .row{flex-wrap:nowrap;align-items:center}.top .tele{width:auto;padding:6px 12px;min-height:44px}.tele.live{background:var(--ink);color:#ffc928}
 /* Ambiance */
 body{transition:background-color .6s}
 body::before{content:"";position:fixed;z-index:-1;left:50%;top:38%;width:240vmax;height:240vmax;margin:-120vmax;background:repeating-conic-gradient(#fff3 0 10deg,#fff0 10deg 20deg);animation:s 90s linear infinite}
@@ -229,7 +230,7 @@ const SONGS=Object.entries(RAW).flatMap(([theme,t])=>t.split('\n').map(l=>{const
 const MINE='Mes chansons',COL=['#d9203c','#0b6e99','#7a3a9a','#b34700','#1d7a45','#b3267e','#3d4fb8','#6b4a2f','#00706b','#4a4550'];
 const LV={facile:{n:'Facile',d:'30 s, 4 propositions',s:30,l:[1]},moyen:{n:'Moyen',d:'20 s, aide possible',s:20,l:[1,2]},difficile:{n:'Difficile',d:'10 s, sans aide',s:10,l:[2,3]}};
 const store={get(k,d){try{return JSON.parse(localStorage.getItem('td-'+k))??d}catch{return d}},set(k,v){try{localStorage.setItem('td-'+k,JSON.stringify(v))}catch{}}};
-const app=document.getElementById('app'),audio=new Audio();audio.preload='auto';
+const app=document.getElementById('app'),loc=new Audio();loc.preload='auto';
 const cfg=Object.assign({players:['Joueur 1','Joueur 2'],themes:Object.keys(RAW).slice(0,3),level:'facile',rounds:10,mine:''},store.get('cfg',{}));
 if(!Array.isArray(cfg.av))cfg.av=[];
 const fillAv=()=>{cfg.av.length=Math.min(cfg.av.length,cfg.players.length);while(cfg.av.length<cfg.players.length)cfg.av.push(COL.findIndex((c,i)=>!cfg.av.includes(i)))};fillAv();
@@ -283,6 +284,47 @@ const GAGES=['Chanter un refrain avec une voix de canard.','Danser la Macarena s
 const YES=['Bravo','Génial','Bien joué','Incroyable','Trop fort','Magnifique','Quelle oreille'],NO=['Raté','Aïe, non','Dommage','Pas du tout'];
 const any=a=>a[Math.random()*a.length|0];
 
+// ---- Lecture : sur le téléphone, ou sur une télé Chromecast (Chrome pour Android et ordinateur)
+// « audio » s'utilise comme un élément audio ; tv.* n'existe que pendant une connexion.
+const tv={ok:false,on:false,name:'',loaded:false,want:false,t:0,job:0,view:'',msg:''};
+const tvMedia=()=>tv.on&&tv.loaded?cast.framework.CastContext.getInstance().getCurrentSession()?.getMediaSession():null;
+const site=p=>new URL(p,location.href.split(/[?#]/)[0]).href;
+const audio={
+  get currentTime(){if(!tv.on)return loc.currentTime;const m=tvMedia();if(m&&m.playerState!=='IDLE')tv.t=m.getEstimatedTime();return tv.t},
+  set currentTime(v){loc.currentTime=v;tv.t=v;tv.loaded=false},
+  get ended(){if(!tv.on)return loc.ended;const m=tvMedia();return tv.loaded&&tv.want&&(!m||m.playerState==='IDLE')},
+  set src(u){loc.src=u;tv.t=0;tv.loaded=false;tv.job++},
+  load(){loc.load()},
+  pause(){loc.pause();if(!tv.on)return;audio.currentTime;tv.want=false;const m=tvMedia();if(m&&m.playerState!=='IDLE')m.pause(new chrome.cast.media.PauseRequest(),()=>{},()=>{})},
+  play(){if(!tv.on)return loc.play();tv.want=true;const m=tvMedia(),v=G.st==='show'?'show':'quiz';
+    if(m&&tv.view===v&&m.playerState!=='IDLE'){m.play(new chrome.cast.media.PlayRequest(),()=>{},()=>{});return Promise.resolve()}
+    return tvLoad(v)}
+};
+async function tvLoad(view){
+  const job=++tv.job,C=chrome.cast.media,at=audio.currentTime,s=G.song,show=view==='show',md=new C.MusicTrackMediaMetadata();
+  // Rien qui trahisse la réponse avant la révélation
+  md.title=show?s.title:'Qui buzze ?';md.artist=show?s.artist+(s.year?', '+s.year:''):s.theme;
+  md.albumName=(show&&G.win!=null?G.say+', '+G.players[G.win].n+' ! ':'')+[...G.players].sort((a,b)=>b.s-a.s).map(p=>p.n+' '+p.s).join(', ');
+  md.images=[new chrome.cast.Image(show?(G.win!=null?site('tv/bravo-'+G.players[G.win].av+'.png'):G.hit.cover||site('tv/ecoute.png')):site('tv/ecoute.png'))];
+  const info=new C.MediaInfo(G.hit.url,G.hit.by==='iTunes'?'audio/mp4':'audio/mpeg');info.metadata=md;info.streamType=C.StreamType.BUFFERED;
+  const q=new C.LoadRequest(info);q.currentTime=at;q.autoplay=true;tv.loaded=false;tv.t=at;
+  try{await cast.framework.CastContext.getInstance().getCurrentSession().loadMedia(q);if(job!==tv.job)return;tv.loaded=true;tv.view=view;if(!tv.want)tvMedia()?.pause(new C.PauseRequest(),()=>{},()=>{})}
+  catch{if(job!==tv.job||!tv.on)return;tv.msg='La télé n’a pas pu lire cet extrait : le son revient sur le téléphone.';tvStop()}
+}
+// Grande image entre les chansons
+function tvImage(p){if(!tv.on)return;const C=chrome.cast.media,job=++tv.job,info=new C.MediaInfo(site(p),'image/png');info.metadata=new C.GenericMediaMetadata();info.streamType=C.StreamType.NONE;tv.loaded=false;tv.want=false;
+  cast.framework.CastContext.getInstance().getCurrentSession()?.loadMedia(new C.LoadRequest(info)).catch(()=>{});return job}
+const tvStop=()=>cast.framework.CastContext.getInstance().endCurrentSession(true);
+function tvChange(){const x=cast.framework.CastContext.getInstance(),se=x.getCurrentSession(),S=cast.framework.SessionState,on=[S.SESSION_STARTED,S.SESSION_RESUMED].includes(x.getSessionState());
+  if(on===tv.on)return;
+  if(on){const at=loc.currentTime,go=G?.st==='play'||G?.st==='show';loc.pause();Object.assign(tv,{on:true,name:se.getCastDevice().friendlyName||'la télé',t:G?.song?at:0,loaded:false,msg:''});if(go)play();else tvImage('tv/attente.png')}
+  else{const at=tv.t,go=tv.want;Object.assign(tv,{on:false,loaded:false,want:false,name:''});if(G?.song){try{loc.currentTime=at}catch{}if(go&&(G.st==='play'||G.st==='show'))play()}}
+  draw()}
+window.__onGCastApiAvailable=ok=>{if(!ok)return;try{const x=cast.framework.CastContext.getInstance();
+  x.setOptions({receiverApplicationId:chrome.cast.media.DEFAULT_MEDIA_RECEIVER_APP_ID,autoJoinPolicy:chrome.cast.AutoJoinPolicy.ORIGIN_SCOPED});
+  x.addEventListener(cast.framework.CastContextEventType.SESSION_STATE_CHANGED,tvChange);tv.ok=true;tvChange()}catch{tv.ok=false}};
+if(location.protocol==='https:'||location.hostname==='localhost'){const s=document.createElement('script');s.src='https://www.gstatic.com/cv/js/sender/v1/cast_sender.js?loadCastFramework=1';s.async=true;document.head.append(s)}
+
 // ---- Partie
 const pool=()=>[...SONGS,...mine()].filter(s=>cfg.themes.includes(s.theme)&&(!s.lv||LV[cfg.level].l.includes(s.lv)));
 function start(){
@@ -292,7 +334,7 @@ function start(){
   SFX.go();
   try{navigator.wakeLock?.request('screen').catch(()=>{})}catch{}
   // Déverrouille le son pendant l'appui (nécessaire sur iPhone)
-  audio.src='data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEAQB8AAIA+AAACABAAZGF0YQAAAAA=';audio.play().catch(()=>{});
+  loc.src='data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEAQB8AAIA+AAACABAAZGF0YQAAAAA=';loc.play().catch(()=>{});
   load();
 }
 let token=0,next=null;
@@ -309,7 +351,7 @@ function prefetch(){const s=G.queue[0];next=s?{s,p:find(s)}:null;next?.p.catch((
 function use(s,hit){G.song=s;G.hit=hit;audio.src=hit.url;audio.load();
   const all=[...SONGS,...mine()].filter(x=>key(x)!==key(s)),same=mix(all.filter(x=>x.theme===s.theme)),rest=mix(all.filter(x=>x.theme!==s.theme&&!x.film));
   G.opts=mix([s,...[...same,...rest].slice(0,3)]);G.st='ready';draw()}
-audio.onerror=async()=>{if(!G||!G.song||!['ready','play','buzz','who'].includes(G.st))return;
+loc.onerror=async()=>{if(!G||!G.song||!['ready','play','buzz','who'].includes(G.st))return;
   const my=token;if(!G.skip&&G.hit.by==='Deezer'){G.skip=1;try{const h=await find(G.song,1);if(my!==token)return;if(h){use(G.song,h);return}}catch{}}
   if(my===token){next=null;load()}};
 const play=()=>{audio.play().then(()=>{},e=>{if(e.name==='NotAllowedError'&&G){G.st='ready';draw()}})};
@@ -346,9 +388,12 @@ const A={
     if(G.round<G.total&&G.players.length>1&&m>0&&top.length===1&&l!==G.lead){
       const o=G.players[G.lead]?.n;G.head=G.players[l].n+(o?any([' double '+o+' !',' passe en tête !']):' prend les devants !');
       G.joke=o&&Math.random()<.5?any(PASS).replace('{o}',o):any(LEAD);G.lead=l;G.st='race';SFX.end();party(80,G.players[l].c);return}
-    if(G.round>=G.total){audio.pause();G.st='end';SFX.end();party(220)}else return A.go()},
+    if(G.round>=G.total){audio.pause();G.st='end';SFX.end();party(220);const w=[...G.players].sort((a,b)=>b.s-a.s);if(w[0].s>0&&w[0].s!==w[1]?.s)tvImage('tv/gagne-'+w[0].av+'.png');else tvImage('tv/attente.png')}else return A.go()},
+  tv(){tv.msg='';
+    if(!tv.ok){tv.msg=location.protocol!=='https:'&&location.hostname!=='localhost'?'Ouvre l’appli depuis son adresse internet pour envoyer vers la télé.':'Ce navigateur ne sait pas envoyer vers la télé. Sur Android, ouvre l’appli dans Chrome. Sinon, utilise la recopie d’écran du téléphone.';return}
+    cast.framework.CastContext.getInstance().requestSession().catch(e=>{if(e==='cancel')return;tv.msg='Télé introuvable. Vérifie qu’elle est allumée et sur le même wifi que le téléphone.';draw()})},
   ask(){audio.pause();if(G.st==='play')G.st='ready';G.quit=true},stay(){G.quit=false},
-  home(){token++;audio.pause();next=null;G=null},
+  home(){token++;audio.pause();next=null;G=null;tvImage('tv/attente.png')},
 };
 app.onclick=e=>{const b=e.target.closest('button[data-a]');if(!b)return;A[b.dataset.a](b.dataset.v);if(!G)store.set('cfg',cfg);const st=G?.st;draw();
   if(st)scrollTo(0,['pt','gage'].includes(b.dataset.a)?scrollY:0);
@@ -392,8 +437,8 @@ function setup(){
   <section><h2>La difficulté</h2><div class="grid">${Object.entries(LV).map(([k,l])=>btn('level',`${l.n}<small>${l.d}</small>`,k,'pick',`aria-pressed="${cfg.level===k}"`)).join('')}</div>
   <h2 style="margin-top:24px">Nombre de chansons</h2><div class="row">${[5,10,15,20].map(n=>btn('rounds',n,n,'pick',`aria-pressed="${cfg.rounds===n}"`)).join('')}</div></section>
   <section class="wide"><h2>Les thèmes</h2><div class="grid">${[...Object.keys(RAW),...(mine().length?[MINE]:[])].map(t=>btn('theme',t,t,'pick',`aria-pressed="${cfg.themes.includes(t)}"`)).join('')}</div></section>
-  <div class="wide"><p id="few" style="margin-bottom:8px"></p>${btn('start','Lancer la partie','','go')}</div>
-  <details id="how" ${openH?'open':''}><summary>Jouer sur la télé ou une enceinte</summary><p><b>Télé.</b> Sur Android, ouvre le volet rapide et touche Smart View, Caster ou Partage d'écran. Sur iPhone, ouvre le centre de contrôle et touche Recopie de l'écran. Tourne le téléphone à l'horizontale pour remplir la télé.</p><p><b>Enceinte Bluetooth.</b> Connecte-la dans les réglages Bluetooth du téléphone : le son y passe tout seul.</p></details>
+  <div class="wide"><p id="few" style="margin-bottom:8px"></p>${btn('start','Lancer la partie','','go')}<div style="margin-top:14px">${tvBtn()}</div></div>
+  <details id="how" ${openH?'open':''}><summary>Jouer sur la télé ou une enceinte</summary><p><b>Bouton « Envoyer vers la télé ».</b> La télé joue la musique et montre les titres et les scores ; on buzze sur le téléphone. Il faut Chrome sur Android et le même wifi.</p><p><b>Voir tout le jeu sur la télé.</b> Sur Android, ouvre le volet rapide et touche Smart View, Caster ou Partage d'écran. Sur iPhone, ouvre le centre de contrôle et touche Recopie de l'écran. Tourne le téléphone à l'horizontale pour remplir la télé.</p><p><b>Enceinte Bluetooth.</b> Connecte-la dans les réglages Bluetooth du téléphone : le son y passe tout seul.</p></details>
   <details id="own" ${open?'open':''}><summary>Ajouter nos chansons</summary><p>Une par ligne, sous la forme : Artiste - Titre. Elles créent le thème « ${MINE} ».</p><textarea id="mine" aria-label="Nos chansons" placeholder="Stromae - Santé">${esc(cfg.mine)}</textarea><p id="cnt">${mine().length} chanson${mine().length>1?'s':''} reconnue${mine().length>1?'s':''}</p></details></div>`;avail()}
 let last='';
 function draw(){
@@ -401,19 +446,20 @@ function draw(){
   document.body.classList.remove('hot');document.body.style.backgroundColor=G&&G.song&&G.st!=='end'?BGS[G.song.theme]||'#ffc928':'#ffc928';
   if(now!==last&&G?.st!=='show')document.getElementById('boom').className='';
   if(now!==last)app.querySelector('.side,.podium')?.classList.add('in');last=now}
+const tvBtn=small=>btn('tv',`<svg viewBox="0 0 32 28" width="28" height="25" aria-hidden="true"><path d="M3 9V4H29V22H18" fill="none" stroke="currentColor" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/><path d="M3 14A11 11 0 0 1 14 25M3 19.500A5.500 5.500 0 0 1 8.500 25" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"/><circle cx="4" cy="24" r="2" fill="currentColor"/></svg>${small?'':`<span>${tv.on?'Connecté à '+esc(tv.name):'Envoyer vers la télé'}</span>`}`,'',`tele ${tv.on?'live':''}`,small?`aria-label="${tv.on?'Télé connectée':'Envoyer vers la télé'}"`:'')+(!small&&tv.msg?`<p class="err" role="status" style="margin-top:12px">${tv.msg}</p>`:'');
 const names=a=>a.length<2?a[0]:a.slice(0,-1).join(', ')+' et '+a.at(-1);
 // Le gage : pour le dernier, ou les derniers à égalité ; aucun si tout le monde a le même score
 function gage(r){const low=r.filter(p=>p.s===r.at(-1).s);if(low.length===r.length)return'';
   return`<div class="gage"><div class="crew">${low.slice(0,4).map((p,i)=>mon(p.av,'sad','breath',i)).join('')}</div><p class="big">Un gage pour ${esc(names(low.map(p=>p.n)))} !</p>${G.gage?`<p class="txt" role="status">${esc(G.gage)}</p>`:''}${btn('gage',G.gage?'Un autre gage':'Tirer le gage')}</div>`}
 function render(){
   if(!G)return setup();
-  const s=G.song,st=G.st,head=`<div class="top"><b>${st==='end'?'Partie terminée':`Chanson ${G.round} sur ${G.total}`}</b>${btn('ask','Quitter','','plain')}</div>`;
+  const s=G.song,st=G.st,head=`<div class="top"><b>${st==='end'?'Partie terminée':`Chanson ${G.round} sur ${G.total}`}</b><span class="row">${st==='end'?'':tvBtn(1)}${btn('ask','Quitter','','plain')}</span></div>${tv.msg?`<p class="err" role="status">${tv.msg}</p>`:''}`;
   if(G.quit){app.innerHTML=`<div class="game">${disc(0).replace('class="disc','style="width:200px;margin:8vh auto 0" class="disc')}<h1>Arrêter la partie ?</h1><p>Les scores seront perdus.</p>${btn('stay','Continuer à jouer','','go')}${btn('home','Arrêter')}</div>`;return}
   if(st==='net'||st==='none'){app.innerHTML=`<div class="game">${head}<h1>${st==='net'?'Pas de musique':'Aucun extrait trouvé'}</h1><p class="err">${st==='net'?'Impossible de joindre Deezer ou iTunes. Vérifie la connexion internet, et le bloqueur de publicité si tu en as un.':'Essaie avec d’autres thèmes ou une autre difficulté.'}</p>${st==='net'?btn('retry','Réessayer','','go'):btn('home','Changer les réglages','','go')}</div>`;return}
   if(st==='race'){const mx=Math.max(...G.players.map(p=>p.s),1),pos=v=>`calc(${Math.max(0,v)/mx} * (100% - clamp(44px,8vh,84px) - 8px))`;
     app.innerHTML=`<div class="game">${head}<h1 class="pop">${esc(G.head)}</h1><p class="big sub">${esc(G.joke)}</p><div class="race">${G.players.map((p,i)=>`<div class="lane ${i===G.lead?'top1':''}"><span>${esc(p.n)}<br>${p.s} pt${p.s>1?'s':''}</span><div class="track"><div class="run" style="--from:${pos(G.from?.[i]||0)};--to:${pos(p.s)}">${mon(p.av,i===G.lead?'win':'sing','dance',i)}</div></div></div>`).join('')}</div>${btn('go','On continue','','go')}</div>`;return}
   if(st==='end'){const r=[...G.players].sort((a,b)=>b.s-a.s),w=r.filter(t=>t.s===r[0].s);
-    app.innerHTML=`<div class="game">${head.replace(/<button.*<\/button>/,'')}<h1 class="pop">${r[0].s===0?'Personne n’a marqué !':w.length>1?'Égalité !':esc(w[0].n)+' gagne !'}</h1>
+    app.innerHTML=`<div class="game">${head.replace(/<button.*?<\/button>/,'')}<h1 class="pop">${r[0].s===0?'Personne n’a marqué !':w.length>1?'Égalité !':esc(w[0].n)+' gagne !'}</h1>
     <div class="podium">${[1,0,2].map(p=>{const t=r[p];if(!t)return'<section></section>';const k=r.findIndex(x=>x.s===t.s);return`<section>${mon(t.av,k?'sing':'win',k?'dance':'jump',p)}<div class="big step" style="--c:${t.c};--h:${[190,140,105][k]}px;--i:${2-p}"><b>${t.s}</b>${esc(t.n)}</div></section>`}).join('')}</div>
     ${r.length>3?`<div class="pod">${r.slice(3).map(t=>`<div class="big" style="--c:${t.c}"><span>${esc(t.n)}</span><span>${t.s}</span></div>`).join('')}</div>`:''}${gage(r)}${btn('start','Rejouer','','go')}${btn('home','Changer les réglages')}</div>`;return}
   let left,right;
