@@ -120,7 +120,7 @@ const MINE='Mes chansons',LOGO='Logos de marques',COL=['#d9203c','#0b6e99','#7a3
   CAST=[0,10,1,6,2,12,3,11,13,4,7,5,8,9];
 (window.LOGOS||[]).forEach(([title,sector,country,lv,color,zone,path],id)=>SONGS.push({theme:LOGO,title,artist:sector,year:'',lv,note:'',logo:{id,country,color,zone,path}}));
 const THEMES=[...Object.keys(RAW),...(window.LOGOS?[LOGO]:[])];
-const LV={facile:{n:'Facile',d:'1 min, 4 propositions, indices',s:60,h:[15,30,45],l:[1]},moyen:{n:'Moyen',d:'1 min, indices, aide possible',s:60,h:[25,45],l:[1,2]},difficile:{n:'Difficile',d:'45 s, indices sur demande',s:45,h:[],l:[2,3]}};
+const LV={facile:{n:'Facile',d:'30 s, 4 propositions, indices',s:30,h:[10,20],l:[1]},moyen:{n:'Moyen',d:'30 s, un indice, aide possible',s:30,h:[15],l:[1,2]},difficile:{n:'Difficile',d:'30 s, indices sur demande',s:30,h:[],l:[2,3]}};
 const store={get(k,d){try{return JSON.parse(localStorage.getItem('td-'+k))??d}catch{return d}},set(k,v){try{localStorage.setItem('td-'+k,JSON.stringify(v))}catch{}}};
 const app=document.getElementById('app'),loc=new Audio();loc.preload='auto';
 const cfg=Object.assign({players:['Joueur 1','Joueur 2'],themes:Object.keys(RAW).slice(0,3),level:'facile',rounds:10,mine:''},store.get('cfg',{}));
@@ -218,7 +218,7 @@ async function tvLoad(view){
   md.artist=show?s.artist+(isFilm(s)?'  ·  Film : '+s.note:s.year?', '+s.year:''):cl.slice(0,-1).join('   ')||s.theme+', question '+G.round+' sur '+G.total;
   md.albumName=(show&&G.win!=null?G.say+', '+G.players[G.win].n+' !   ':'')+sc;
   // Décompte : image animée qui part du temps restant ; le numéro à la fin la fait repartir à chaque chargement
-  md.images=[new chrome.cast.Image(show?(G.win!=null?site('tv/bravo-'+G.players[G.win].av+'.png'):G.hit.cover||site('tv/theme-0.png')):site('tv/reste/'+Math.min(60,Math.max(1,Math.ceil(limit()-elapsed())))+'.gif')+'?'+job)];
+  md.images=[new chrome.cast.Image(show?(G.win!=null?site('tv/bravo-'+G.players[G.win].av+'.png'):G.hit.cover||site('tv/theme-0.png')):site('tv/reste/'+Math.min(30,Math.max(1,Math.ceil(limit()-elapsed())))+'.gif')+'?'+job)];
   const info=new C.MediaInfo(G.hit.url,G.hit.by==='iTunes'?'audio/mp4':'audio/mpeg');info.metadata=md;info.streamType=C.StreamType.BUFFERED;
   const q=new C.LoadRequest(info);q.currentTime=at;q.autoplay=true;tv.loaded=false;tv.t=at;
   try{await cast.framework.CastContext.getInstance().getCurrentSession().loadMedia(q);if(job!==tv.job)return;tv.loaded=true;tv.view=view;if(!tv.want)tvMedia()?.pause(new C.PauseRequest(),()=>{},()=>{})}
@@ -274,7 +274,7 @@ loc.onerror=async()=>{if(!G||!G.song||G.song.logo||!['ready','play','buzz','who'
   if(my===token){next=null;load()}};
 const play=()=>{audio.play().then(()=>{},e=>{if(e.name==='NotAllowedError'&&G){G.st='ready';draw()}})};
 const limit=()=>LV[cfg.level].s;
-// Les extraits durent 30 s : ils sont rejoués en boucle jusqu'à la fin du temps d'écoute
+// Un extrait dure environ 30 s, comme le temps d'écoute ; il n'est rejoué que s'il est nettement plus court
 const elapsed=()=>(G?.base||0)+audio.currentTime;
 const FILM='Films et séries',isFilm=s=>s.theme===FILM;
 const mask=t=>t.split(' ').map(w=>w.replace(/[\p{L}\p{N}]/gu,(c,i)=>i&&/[\p{L}\p{N}]/u.test(w[0])?'_':c).split('').join('\u2009')).join('\u2003');
@@ -284,11 +284,11 @@ const given=()=>clues(G.song).slice(0,G.hint);
 const secs=()=>Math.max(0,Math.ceil(limit()-elapsed()));
 const due=()=>LV[cfg.level].h.filter(x=>elapsed()+.5>=x).length>G.hint&&G.hint<clues(G.song).length;
 function tick(){const b=document.getElementById('bar');if(!G)return;if(G.st==='buzz')return hand();
-  if(G.st==='play'&&elapsed()<limit()&&audio.ended&&audio.currentTime>3){G.base+=audio.currentTime;audio.currentTime=0;while(due())A.hint(1);play();draw()}
+  if(G.st==='play'&&elapsed()<limit()-2&&audio.ended&&audio.currentTime>3){G.base+=audio.currentTime;audio.currentTime=0;while(due())A.hint(1);play();draw()}
   else if(G.st==='play'&&(elapsed()>=limit()||audio.ended)){audio.pause();G.st='over';G.say='';SFX.over();draw()}
   else if(b&&G.st!=='over'){b.style.width=Math.max(0,100-elapsed()/limit()*100)+'%';const l=document.getElementById('left'),n=''+secs();if(l&&l.textContent!==n){l.textContent=n;l.className=n<=10?'low':''}document.body.classList.toggle('hot',G.st==='play'&&limit()-elapsed()<5);
     if(G.st==='play'&&G.song.logo&&G.frame<2){const f=Math.min(2,frame0()+Math.floor(elapsed()/limit()*3));if(f>G.frame){G.frame=f;tvLogo();draw()}}
-    // Sur la télé, les indices automatiques attendent que l'extrait reparte (30 s) : aucune coupure en plus
+    // Sur la télé, un indice coupe brièvement le son : il ne vient donc que si on le demande
     if(G.st==='play'&&(!tv.on||RECEIVER||G.song.logo)&&due())A.hint(1),draw()}}
 setInterval(tick,100);
 const resume=()=>{if(elapsed()>=limit())G.st='over';else{G.st='play';play()}};
@@ -450,7 +450,7 @@ function render(){
      :st==='play'?`<h1 class="pop">${G.say?esc(G.say):s.logo?'Quelle marque ?':'Levez la main !'}</h1>${hints}${opts}${buzz}${ask}${help}`
      :st==='who'?`<h1 class="pop">Qui répond ?</h1><p class="sub">${esc(G.opts[G.pick].title)}${s.logo?'':', '+esc(G.opts[G.pick].artist)}</p>${buzz}${btn('cancel','Annuler')}`
      :st==='buzz'?`<div class="up"><div class="solo">${mon(G.players[G.buzz].av,'sing','jump')}</div>${G.peek?'':`<div id="count" style="--c:${G.players[G.buzz].c};--p:${left5()/HAND*100}%" role="timer"><b>${Math.ceil(left5()/1000)}</b></div>`}</div><h1 class="pop">${esc(G.players[G.buzz].n)}, à toi !</h1>${G.peek?`<div class="hints"><p>Pour l’arbitre : ${esc(s.title)}${s.logo?'':', '+esc(s.artist)}${isFilm(s)?', '+esc(s.note):''}</p></div>${btn('good','Bonne réponse','','go')}${btn('wrong','Mauvaise réponse, on reprend')}`:`${hints}${opts}${btn('peek','Réponse donnée : vérifier','','go')}`}`
-     :`<h1 class="pop">Temps écoulé</h1>${hints}${opts}${buzz}${ask}${help}${btn('show','Voir la réponse','','go')}${btn('play',s.logo?'Encore une minute':'Réécouter')}`;
+     :`<h1 class="pop">Temps écoulé</h1>${hints}${opts}${buzz}${ask}${help}${btn('show','Voir la réponse','','go')}${btn('play',s.logo?'Encore 30 secondes':'Réécouter')}`;
   }
   app.innerHTML=`<div class="game t-${st} ${s?.logo?'islogo':''}">${head}<div class="two"><div class="stage">${left}</div><div class="side">${right}</div></div></div>`;
 }
