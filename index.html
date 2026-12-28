@@ -278,12 +278,14 @@ const FILM='Films et séries',isFilm=s=>s.theme===FILM;
 const mask=t=>t.split(' ').map(w=>w.replace(/[\p{L}\p{N}]/gu,(c,i)=>i&&/[\p{L}\p{N}]/u.test(w[0])?'_':c).split('').join('\u2009')).join('\u2003');
 const clues=s=>s.logo?['Domaine : '+s.artist,'Pays d’origine : '+s.logo.country,'Marque : '+mask(s.title)]:[isFilm(s)?'':s.year&&'Sorti en '+s.year,(s.film?'Film : ':'Artiste : ')+mask(s.artist),isFilm(s)&&s.note?'Film : '+mask(s.note):'','Titre : '+mask(s.title)].filter(Boolean);
 const given=()=>clues(G.song).slice(0,G.hint);
+const due=()=>LV[cfg.level].h.filter(x=>elapsed()+.5>=x).length>G.hint&&G.hint<clues(G.song).length;
 function tick(){const b=document.getElementById('bar');if(!G)return;if(G.st==='buzz')return hand();
-  if(G.st==='play'&&elapsed()<limit()&&audio.ended&&audio.currentTime>3){G.base+=audio.currentTime;audio.currentTime=0;play()}
+  if(G.st==='play'&&elapsed()<limit()&&audio.ended&&audio.currentTime>3){G.base+=audio.currentTime;audio.currentTime=0;while(due())A.hint(1);play();draw()}
   else if(G.st==='play'&&(elapsed()>=limit()||audio.ended)){audio.pause();G.st='over';G.say='';SFX.over();draw()}
   else if(b&&G.st!=='over'){b.style.width=Math.max(0,100-elapsed()/limit()*100)+'%';document.body.classList.toggle('hot',G.st==='play'&&limit()-elapsed()<5);
     if(G.st==='play'&&G.song.logo&&G.frame<2){const f=Math.min(2,frame0()+Math.floor(elapsed()/limit()*3));if(f>G.frame){G.frame=f;tvLogo();draw()}}
-    if(G.st==='play'&&LV[cfg.level].h.filter(x=>elapsed()>=x).length>G.hint&&G.hint<clues(G.song).length)A.hint(),draw()}}
+    // Sur la télé, les indices automatiques attendent que l'extrait reparte (30 s) : aucune coupure en plus
+    if(G.st==='play'&&(!tv.on||RECEIVER||G.song.logo)&&due())A.hint(1),draw()}}
 setInterval(tick,100);
 const resume=()=>{if(elapsed()>=limit())G.st='over';else{G.st='play';play()}};
 // Une proposition touchée : bonne, titre et artiste sont comptés ; mauvaise, le joueur passe son tour
@@ -312,8 +314,8 @@ const A={
   good(){const i=G.buzz,p=G.players[i];G.win=i;p.k++;G.say=any(YES);A.pt(i+'-0');A.show();SFX.win();clap();party(90,p.c);boom(p,G.say)},
   wrong(t){miss(G.buzz,t);G.out.push(G.buzz);G.buzz=null;if(G.out.length===G.players.length)A.show();else resume()},
   help(){G.help=true},
-  // Pas de rechargement sur la télé : il couperait le son. L'indice y apparaît à la prochaine reprise du morceau.
-  hint(){if(G.hint<clues(G.song).length){G.hint++;SFX.pt()}},
+  // Le lecteur de Google ne change son texte qu'en rechargeant le morceau : courte coupure, seulement si on demande l'indice
+  hint(auto){if(G.hint<clues(G.song).length){G.hint++;SFX.pt();if(!auto&&tv.on&&!RECEIVER&&G.st==='play'&&!G.song.logo)play()}},
   show(){G.st='show';if(audio.ended)audio.currentTime=0;play();},
   pt(v){const t=G.players[+v.split('-')[0]];G.got[v]=!G.got[v];t.s+=G.got[v]?1:-1;if(G.got[v]&&G.st==='show'){const i=+v.split('-')[0];if(G.win!==i&&!G.yay.includes(i)){G.yay.push(i);SFX.win();clap();party(60,t.c);boom(t,any(YES))}else SFX.pt()}},
   gage(){let g;do g=any(GAGES);while(g===G.gage);G.gage=g;SFX.go()},
