@@ -204,7 +204,7 @@ const audio={
   get ended(){if(still())return false;if(!tv.on)return loc.ended;const m=tvMedia();return tv.loaded&&tv.want&&(!m||m.playerState==='IDLE')},
   set src(u){loc.src=u;tv.t=0;tv.loaded=false;tv.job++},
   load(){loc.load()},
-  pause(){if(still()){clk.t=audio.currentTime;clk.on=false;return}loc.pause();if(!tv.on)return;audio.currentTime;tv.want=false;const m=tvMedia();if(m&&m.playerState!=='IDLE')m.pause(new chrome.cast.media.PauseRequest(),()=>{},()=>{})},
+  pause(){if(still()){clk.t=audio.currentTime;clk.on=false;return}loc.pause();if(!tv.on)return;audio.currentTime;tv.want=false;if(!RECEIVER)tv.view='';const m=tvMedia();if(m&&m.playerState!=='IDLE')m.pause(new chrome.cast.media.PauseRequest(),()=>{},()=>{})},
   play(){if(still()){if(G.st==='play'){clk.s=performance.now();clk.on=true}tvLogo();return Promise.resolve()}if(!tv.on)return loc.play();tv.want=true;const m=tvMedia(),v=RECEIVER?'jeu':G.st==='show'?'show':'quiz'+G.hint;
     if(m&&tv.view===v&&m.playerState!=='IDLE'){m.play(new chrome.cast.media.PlayRequest(),()=>{},()=>{});return Promise.resolve()}
     return tvLoad(v)}
@@ -214,9 +214,10 @@ async function tvLoad(view){
   // Rien qui trahisse la réponse avant la révélation
   const cl=given(),sc=[...G.players].sort((a,b)=>b.s-a.s).map(p=>p.n+' '+p.s).join('  ·  ');
   md.title=show?s.title:cl.at(-1)||(isFilm(s)?'Quel film ?':'Levez la main !');
-  md.artist=show?s.artist+(isFilm(s)?'  ·  Film : '+s.note:s.year?', '+s.year:''):cl.slice(0,-1).join('   ')||'Question '+G.round+' sur '+G.total;
+  md.artist=show?s.artist+(isFilm(s)?'  ·  Film : '+s.note:s.year?', '+s.year:''):cl.slice(0,-1).join('   ')||s.theme+', question '+G.round+' sur '+G.total;
   md.albumName=(show&&G.win!=null?G.say+', '+G.players[G.win].n+' !   ':'')+sc;
-  md.images=[new chrome.cast.Image(show?(G.win!=null?site('tv/bravo-'+G.players[G.win].av+'.png'):G.hit.cover||site('tv/theme-0.png')):site(cl.length?'tv/indice-'+cl.length+'.png':'tv/theme-'+(Object.keys(RAW).indexOf(s.theme)+1)+'.png'))];
+  // Décompte : image animée qui part du temps restant ; le numéro à la fin la fait repartir à chaque chargement
+  md.images=[new chrome.cast.Image(show?(G.win!=null?site('tv/bravo-'+G.players[G.win].av+'.png'):G.hit.cover||site('tv/theme-0.png')):site('tv/reste/'+Math.min(60,Math.max(1,Math.ceil(limit()-elapsed())))+'.gif')+'?'+job)];
   const info=new C.MediaInfo(G.hit.url,G.hit.by==='iTunes'?'audio/mp4':'audio/mpeg');info.metadata=md;info.streamType=C.StreamType.BUFFERED;
   const q=new C.LoadRequest(info);q.currentTime=at;q.autoplay=true;tv.loaded=false;tv.t=at;
   try{await cast.framework.CastContext.getInstance().getCurrentSession().loadMedia(q);if(job!==tv.job)return;tv.loaded=true;tv.view=view;if(!tv.want)tvMedia()?.pause(new C.PauseRequest(),()=>{},()=>{})}
